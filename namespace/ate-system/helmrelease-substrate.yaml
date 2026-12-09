@@ -5,13 +5,13 @@ metadata:
   namespace: ate-system
 spec:
   dependsOn:
-    - name: substrate-crds
+  - name: substrate-crds
   releaseName: substrate
   interval: 5m
   chart:
     spec:
       chart: substrate/helm/substrate
-      version: "1.0.0"
+      version: 1.0.0
       sourceRef:
         kind: HelmRepository
         name: kagent
@@ -19,8 +19,8 @@ spec:
       interval: 1m
   values:
     preview:
-      - PerTemplateSnapshotLocation
-      - GoldenEgressPolicy
+    - PerTemplateSnapshotLocation
+    - GoldenEgressPolicy
     postgres:
       readWriteConnectionStringSecretRef:
         name: substrate-postgres-readwrite
@@ -31,58 +31,35 @@ spec:
     ateApi:
       authorization:
         bootstrapOwners:
-          - spiffe://cluster.local/ns/kagent/sa/kagent-controller
+        - spiffe://cluster.local/ns/kagent/sa/kagent-controller
     atenetRouter:
       ingressAllowedSPIFFEIDs:
-        - spiffe://cluster.local/ns/kagent/sa/kagent-controller
+      - spiffe://cluster.local/ns/kagent/sa/kagent-controller
     credentialProvider:
       namespacePolicies:
-        - atespace: kagent
-          allowedNamespaces: ["kagent"]
+      - atespace: kagent
+        allowedNamespaces:
+        - kagent
     rustfs:
       storageSize: 5Gi
   postRenderers:
-    - kustomize:
-        patches:
-          - patch: &sched |
-              apiVersion: apps/v1
-              kind: Deployment
-              spec:
-                template:
-                  spec:
-                    nodeSelector:
-                      kubernetes.io/hostname: oci-sea-00
-                    tolerations:
-                      - key: node-role.kubernetes.io/control-plane
-                        operator: Exists
-                        effect: NoSchedule
-            target:
-              kind: Deployment
-          - patch:
-              apiVersion: apps/v1
-              kind: StatefulSet
-              spec:
-                template:
-                  spec:
-                    nodeSelector:
-                      kubernetes.io/hostname: oci-sea-00
-                    tolerations:
-                      - key: node-role.kubernetes.io/control-plane
-                        operator: Exists
-                        effect: NoSchedule
-            target:
-              kind: StatefulSet
-          - patch:
-              apiVersion: batch/v1
-              kind: Job
-              spec:
-                template:
-                  spec:
-                    nodeSelector:
-                      kubernetes.io/hostname: oci-sea-00
-                    tolerations:
-                      - key: node-role.kubernetes.io/control-plane
-                        operator: Exists
-                        effect: NoSchedule
-            target:
-              kind: Job
+  - kustomize:
+      patches:
+      - patch: "apiVersion: apps/v1\nkind: Deployment\nspec:\n  template:\n    spec:\n\
+          \      nodeSelector:\n        kubernetes.io/hostname: oci-sea-00\n     \
+          \ tolerations:\n        - key: node-role.kubernetes.io/control-plane\n \
+          \         operator: Exists\n          effect: NoSchedule\n"
+        target:
+          kind: Deployment
+      - patch: "apiVersion: apps/v1\nkind: StatefulSet\nspec:\n  template:\n    spec:\n\
+          \      nodeSelector:\n        kubernetes.io/hostname: oci-sea-00\n     \
+          \ tolerations:\n        - key: node-role.kubernetes.io/control-plane\n \
+          \         operator: Exists\n          effect: NoSchedule\n"
+        target:
+          kind: StatefulSet
+      - patch: "apiVersion: batch/v1\nkind: Job\nspec:\n  template:\n    spec:\n \
+          \     nodeSelector:\n        kubernetes.io/hostname: oci-sea-00\n      tolerations:\n\
+          \        - key: node-role.kubernetes.io/control-plane\n          operator:\
+          \ Exists\n          effect: NoSchedule\n"
+        target:
+          kind: Job
