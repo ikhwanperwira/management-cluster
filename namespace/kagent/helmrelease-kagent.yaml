@@ -72,4 +72,4 @@ spec:
         apiKeySecretKey: OPENAI_API_KEY
         config:
           baseUrl: https://tokenhub-intl.tencentcloudmaas.com/plan/v3
-          apiFormat: chatCompletions
+          apiFormat: responses
