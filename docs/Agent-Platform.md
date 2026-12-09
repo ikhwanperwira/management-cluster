@@ -118,6 +118,8 @@ secrets.
 Baseline requests ≈ 1.5–2 CPU / ~3.5 GiB on `oci-sea-00` (2 CPU /
 11.5 GiB allocatable). The single worker pool runs 1 replica
 (1 CPU / 1 GiB request per active sandbox is the chart default for
-agents; suspended actors cost ~0). If the node saturates, scale
-`substrateWorkerPool.replicas` down or trim component requests in this
-repo.
+agents; suspended actors cost ~0). `ate-api-server` is pinned to 1
+replica via the HelmRelease postRenderer because the chart default of 2
+would exceed node allocatable CPU; revisit on bigger nodes. If the node
+saturates, scale `substrateWorkerPool.replicas` down or trim component
+requests in this repo.

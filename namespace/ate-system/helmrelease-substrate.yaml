@@ -105,6 +105,13 @@ spec:
       # via /etc/crio/crio.conf.d/20-unprivileged-ports.conf (NET_BIND_SERVICE is
       # not honored for non-root containers on cri-o 1.35), so components keep
       # their native :443 listeners.
+      # Single-node capacity: run one api-server replica (chart default is 2;
+      # requests would exceed the node's allocatable CPU).
+      - patch: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: ate-api-server\n\
+          spec:\n  replicas: 1\n"
+        target:
+          kind: Deployment
+          name: ate-api-server
       - patch: "apiVersion: apps/v1\nkind: DaemonSet\nmetadata:\n  name: atelet\n\
           spec:\n  template:\n    spec:\n      nodeSelector:\n        kubernetes.io/hostname:\
           \ oci-sea-00\n      tolerations:\n        - key: node-role.kubernetes.io/control-plane\n\
