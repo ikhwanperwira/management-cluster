@@ -12,9 +12,12 @@ toleration) per the scheduling contract (ADR-003/ADR-004); revisit when
   OCI HelmRepository (ghcr.io/kagent-dev), HelmReleases
   `kagent-crds` (1.0.1) and `kagent` (1.0.1), plus the internal
   PostgreSQL (Deployment + PVC on `local-path`).
-- `namespace/ate-system` — HelmReleases `substrate-crds` (1.0.0),
-  `substrate-atelet` (1.0.0, node agent DaemonSet) and `substrate`
-  (1.0.0, control plane + RustFS snapshot store).
+- `namespace/ate-system` — HelmReleases `substrate-crds` (1.0.0) and
+  `substrate` (1.0.0, control plane + RustFS snapshot store + the
+  `atelet` node-agent DaemonSet). There is deliberately no separate
+  `substrate-atelet` HelmRelease: the umbrella `substrate` chart already
+  renders the same DaemonSet (with RustFS env wired), and two releases
+  owning one object clobbered each other's spec.
 - `namespace/podcertificate-controller-system` — HelmRelease
   `substrate-podcert` (1.0.0).
 
