@@ -4,6 +4,8 @@ metadata:
   name: substrate-podcert
   namespace: podcertificate-controller-system
 spec:
+  dependsOn:
+    - name: substrate-crds
   releaseName: substrate-podcert
   interval: 5m
   chart:

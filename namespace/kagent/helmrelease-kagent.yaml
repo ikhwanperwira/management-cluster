@@ -4,6 +4,10 @@ metadata:
   name: kagent
   namespace: kagent
 spec:
+  dependsOn:
+    - name: kagent-crds
+    - name: substrate-crds
+      namespace: ate-system
   releaseName: kagent
   interval: 5m
   chart:
