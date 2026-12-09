@@ -5,15 +5,15 @@ metadata:
   namespace: kagent
 spec:
   dependsOn:
-    - name: kagent-crds
-    - name: substrate-crds
-      namespace: ate-system
+  - name: kagent-crds
+  - name: substrate-crds
+    namespace: ate-system
   releaseName: kagent
   interval: 5m
   chart:
     spec:
       chart: kagent/helm/kagent
-      version: "1.0.1"
+      version: 1.0.1
       sourceRef:
         kind: HelmRepository
         name: kagent
@@ -21,26 +21,32 @@ spec:
       interval: 1m
   values:
     tolerations:
-      - key: node-role.kubernetes.io/control-plane
-        operator: Exists
-        effect: NoSchedule
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
     nodeSelector:
       kubernetes.io/hostname: oci-sea-00
     controller:
       substrateClientCertificate:
         enabled: true
+      nodeSelector: &id001
+        kubernetes.io/hostname: oci-sea-00
+      tolerations: &id002
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: NoSchedule
     substrateWorkerPool:
       create: true
       replicas: 1
-      workerImage: "ghcr.io/kagent-dev/substrate/ateworker-gvisor:v1.0.0"
+      workerImage: ghcr.io/kagent-dev/substrate/ateworker-gvisor:v1.0.0
       sandboxClass: gvisor
       template:
         nodeSelector:
           kubernetes.io/hostname: oci-sea-00
         tolerations:
-          - key: node-role.kubernetes.io/control-plane
-            operator: Exists
-            effect: NoSchedule
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
     harnesses:
       enabled: true
     database:
@@ -51,3 +57,9 @@ spec:
         readWriteConnectionStringSecretRef:
           name: kagent-postgres-readwrite
           key: readWriteConnectionString
+    ui:
+      nodeSelector: *id001
+      tolerations: *id002
+    tools:
+      nodeSelector: *id001
+      tolerations: *id002
