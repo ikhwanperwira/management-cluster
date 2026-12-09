@@ -78,9 +78,11 @@ toleration) per the scheduling contract (ADR-003/ADR-004); revisit when
    ConfigMap for the in-cluster issuer. These hold private keys and
    therefore can never be committed to this repo.
 
-5. **Model configuration** — intentionally deferred. Add a ModelConfig
-   later (UI or manifest) once a provider key is chosen; the egress
-   gateway injects credentials so agents never hold keys.
+5. **Model configuration** — the default ModelConfig is set in-repo to
+   `kimi-k3` on the Tencent TokenHub OpenAI-compatible endpoint
+   (`providers.openAI.*` in the kagent HelmRelease). The key itself
+   never enters Git: create the `kagent-openai` Secret out-of-band
+   (`OPENAI_API_KEY`), matching the office opencode provider config.
 
 ## Bring-up notes
 
