@@ -6,3 +6,4 @@ resources:
   - helmrelease-crds.yaml
   - helmrelease-kagent.yaml
   - postgres
+  - modelconfig-tokenhub.yaml

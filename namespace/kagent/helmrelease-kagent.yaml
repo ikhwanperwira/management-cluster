@@ -63,13 +63,3 @@ spec:
     kagent-tools:
       nodeSelector: *id001
       tolerations: *id002
-    providers:
-      default: openAI
-      openAI:
-        provider: OpenAI
-        model: "kimi-k3"
-        apiKeySecretRef: kagent-openresponse-compatible
-        apiKeySecretKey: OPENRESPONSE_COMPATIBLE_PROVIDER_API_KEY
-        config:
-          baseUrl: https://tokenhub-intl.tencentcloudmaas.com/plan/v3
-          apiFormat: responses
