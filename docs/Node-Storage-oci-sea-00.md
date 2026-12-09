@@ -7,11 +7,11 @@
 
 ## Purpose
 
-Backing store for `rancher/local-path-provisioner` (default StorageClass
-`local-path`), which serves PVCs for cluster add-ons — currently sized
-for the agent platform stack (PostgreSQL, snapshot store). Root disk was
-deliberately avoided: it holds the OS and office tooling, and 100 GB
-headroom keeps PV growth off the system volume.
+General-purpose backing store for `rancher/local-path-provisioner`
+(default StorageClass `local-path`), serving PVCs for cluster add-ons
+and application workloads on this node. Root disk was deliberately
+avoided: it holds the OS and office tooling, and 100 GB headroom keeps
+PV growth off the system volume.
 
 ## Operational notes
 
