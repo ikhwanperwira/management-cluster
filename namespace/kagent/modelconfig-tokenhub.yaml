@@ -1,0 +1,14 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: tokenhub-kimi-k3
+  namespace: kagent
+spec:
+  provider: OpenAI
+  model: kimi-k3
+  apiKeySecret: kagent-openresponse-compatible
+  apiKeySecretKey: OPENRESPONSE_COMPATIBLE_PROVIDER_API_KEY
+  openAI:
+    baseUrl: https://tokenhub-intl.tencentcloudmaas.com/plan/v3
+    apiFormat: responses
+  stream: true
