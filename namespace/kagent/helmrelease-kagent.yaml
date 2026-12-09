@@ -60,6 +60,6 @@ spec:
     ui:
       nodeSelector: *id001
       tolerations: *id002
-    tools:
+    kagent-tools:
       nodeSelector: *id001
       tolerations: *id002
