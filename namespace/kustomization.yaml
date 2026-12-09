@@ -4,3 +4,6 @@ resources:
   - flux-system
   - local-path-storage
   - waha
+  - kagent
+  - ate-system
+  - podcertificate-controller-system

@@ -1,0 +1,125 @@
+# Internal PostgreSQL for the agent platform stack (kagent + substrate).
+# Passwords live ONLY in the bootstrap secret `agent-platform-postgres`
+# (created out-of-band; see docs/Agent-Platform.md). Nothing secret in git.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: agent-platform-postgres
+  namespace: kagent
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agent-platform-postgres-init
+  namespace: kagent
+data:
+  init.sh: |
+    #!/bin/bash
+    set -e
+    psql -v ON_ERROR_STOP=1 -U postgres <<-EOSQL
+      CREATE USER kagent_owner WITH PASSWORD '$KAGENT_OWNER_PASSWORD';
+      CREATE USER kagent_readwrite WITH PASSWORD '$KAGENT_READWRITE_PASSWORD';
+      CREATE DATABASE kagent OWNER kagent_owner;
+      GRANT ALL PRIVILEGES ON DATABASE kagent TO kagent_readwrite;
+      CREATE USER substrate_owner WITH PASSWORD '$SUBSTRATE_OWNER_PASSWORD';
+      CREATE USER substrate_readwrite WITH PASSWORD '$SUBSTRATE_READWRITE_PASSWORD';
+      CREATE DATABASE substrate OWNER substrate_owner;
+      GRANT ALL PRIVILEGES ON DATABASE substrate TO substrate_readwrite;
+    EOSQL
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-platform-postgres
+  namespace: kagent
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: agent-platform-postgres
+  template:
+    metadata:
+      labels:
+        app: agent-platform-postgres
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: oci-sea-00
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agent-platform-postgres
+                  key: adminPassword
+            - name: KAGENT_OWNER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agent-platform-postgres
+                  key: kagentOwnerPassword
+            - name: KAGENT_READWRITE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agent-platform-postgres
+                  key: kagentReadwritePassword
+            - name: SUBSTRATE_OWNER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agent-platform-postgres
+                  key: substrateOwnerPassword
+            - name: SUBSTRATE_READWRITE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agent-platform-postgres
+                  key: substrateReadwritePassword
+          ports:
+            - containerPort: 5432
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d/init.sh
+              subPath: init.sh
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: agent-platform-postgres
+        - name: init
+          configMap:
+            name: agent-platform-postgres-init
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-platform-postgres
+  namespace: kagent
+spec:
+  selector:
+    app: agent-platform-postgres
+  ports:
+    - port: 5432

@@ -1,0 +1,83 @@
+# Agent Platform (kagent + Agent Substrate)
+
+GitOps-managed agent platform on the management cluster. All resources
+are reconciled by Flux from this repository (ADR-016). Everything is
+pinned to `oci-sea-00` (nodeSelector + `control-plane:NoSchedule`
+toleration) per the scheduling contract (ADR-003/ADR-004); revisit when
+`onprem-sea-00` returns to service.
+
+## Layout
+
+- `namespace/kagent` — kagent namespace (label `ate.dev/api-access=true`),
+  OCI HelmRepository (ghcr.io/kagent-dev), HelmReleases
+  `kagent-crds` (1.0.1) and `kagent` (1.0.1), plus the internal
+  PostgreSQL (Deployment + PVC on `local-path`).
+- `namespace/ate-system` — HelmReleases `substrate-crds` (1.0.0),
+  `substrate-atelet` (1.0.0, node agent DaemonSet) and `substrate`
+  (1.0.0, control plane + RustFS snapshot store).
+- `namespace/podcertificate-controller-system` — HelmRelease
+  `substrate-podcert` (1.0.0).
+
+## Bootstrap (imperative, one-time — NOT in git)
+
+1. **Passwords + connection-string Secrets.** Generate random passwords
+   and create the secrets (values never enter this repo):
+
+   ```bash
+   NS=kagent
+   SVC=agent-platform-postgres.$NS.svc.cluster.local
+   AP=$(openssl rand -base64 24 | tr -dc 'a-zA-Z0-9' | head -c 24)
+   KO=$(openssl rand -base64 24 | tr -dc 'a-zA-Z0-9' | head -c 24)
+   KR=$(openssl rand -base64 24 | tr -dc 'a-zA-Z0-9' | head -c 24)
+   SO=$(openssl rand -base64 24 | tr -dc 'a-zA-Z0-9' | head -c 24)
+   SR=$(openssl rand -base64 24 | tr -dc 'a-zA-Z0-9' | head -c 24)
+   kubectl create secret generic agent-platform-postgres -n $NS \
+     --from-literal=adminPassword=$AP --from-literal=kagentOwnerPassword=$KO \
+     --from-literal=kagentReadwritePassword=$KR --from-literal=substrateOwnerPassword=$SO \
+     --from-literal=substrateReadwritePassword=$SR
+   kubectl create secret generic kagent-postgres-owner -n $NS \
+     --from-literal=ownerConnectionString="postgres://kagent_owner:$KO@$SVC:5432/kagent?sslmode=disable"
+   kubectl create secret generic kagent-postgres-readwrite -n $NS \
+     --from-literal=readWriteConnectionString="postgres://kagent_readwrite:$KR@$SVC:5432/kagent?sslmode=disable"
+   kubectl -n ate-system create secret generic substrate-postgres-owner \
+     --from-literal=ownerConnectionString="postgres://substrate_owner:$SO@$SVC:5432/substrate?sslmode=disable"
+   kubectl -n ate-system create secret generic substrate-postgres-readwrite \
+     --from-literal=readWriteConnectionString="postgres://substrate_readwrite:$SR@$SVC:5432/substrate?sslmode=disable"
+   ```
+
+   Keep a copy of the five passwords in the office secret store.
+
+2. **kubectl-ate plugin** (linux-arm64) per the Substrate release page.
+
+3. **CA/JWT pools + `ate-api-authentication` ConfigMap** — follow the
+   Substrate Helm-install guide (`ate.dev` docs): create the CA pools
+   (`kubectl ate admin make-ca-pool ...` for service-dns / postgres /
+   pod-identity / actor-id / egress-mitm) and the authentication
+   ConfigMap for the in-cluster issuer. These hold private keys and
+   therefore can never be committed to this repo.
+
+4. **Model configuration** — intentionally deferred. Add a ModelConfig
+   later (UI or manifest) once a provider key is chosen; the egress
+   gateway injects credentials so agents never hold keys.
+
+## Verification
+
+```bash
+kubectl -n ate-system get pods
+kubectl -n kagent get pods
+kubectl -n kagent port-forward svc/kagent-ui 8082:8080   # UI
+kubectl -n kagent port-forward svc/kagent-controller 8083:8083
+```
+
+Rollback: revert the platform PR and delete namespaces `kagent`,
+`ate-system`, `podcertificate-controller-system` plus the bootstrap
+secrets.
+
+## Capacity note
+
+Baseline requests ≈ 1.5–2 CPU / ~3.5 GiB on `oci-sea-00` (2 CPU /
+11.5 GiB allocatable). The single worker pool runs 1 replica
+(1 CPU / 1 GiB request per active sandbox is the chart default for
+agents; suspended actors cost ~0). If the node saturates, scale
+`substrateWorkerPool.replicas` down or trim component requests in this
+repo.
