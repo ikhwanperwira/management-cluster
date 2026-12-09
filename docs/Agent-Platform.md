@@ -49,16 +49,44 @@ toleration) per the scheduling contract (ADR-003/ADR-004); revisit when
 
 2. **kubectl-ate plugin** (linux-arm64) per the Substrate release page.
 
-3. **CA/JWT pools + `ate-api-authentication` ConfigMap** — follow the
+3. **PostgreSQL grants for the runtime role.** Substrate migrates as
+   `substrate_owner`, but `ate-api-server` runs its queries (including the
+   embedded OpenFGA datastore) as `substrate_readwrite`; a fresh database
+   grants it nothing, which surfaces as opaque OpenFGA `Code(4000)` errors.
+   After the first migration run:
+
+   ```sql
+   GRANT USAGE ON SCHEMA substrate TO substrate_readwrite;
+   GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA substrate TO substrate_readwrite;
+   GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA substrate TO substrate_readwrite;
+   GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA substrate TO substrate_readwrite;
+   ALTER DEFAULT PRIVILEGES FOR ROLE substrate_owner IN SCHEMA substrate
+     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO substrate_readwrite;
+   ALTER DEFAULT PRIVILEGES FOR ROLE substrate_owner IN SCHEMA substrate
+     GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO substrate_readwrite;
+   ALTER DEFAULT PRIVILEGES FOR ROLE substrate_owner IN SCHEMA substrate
+     GRANT EXECUTE ON FUNCTIONS TO substrate_readwrite;
+   ```
+
+4. **CA/JWT pools + `ate-api-authentication` ConfigMap** — follow the
    Substrate Helm-install guide (`ate.dev` docs): create the CA pools
    (`kubectl ate admin make-ca-pool ...` for service-dns / postgres /
    pod-identity / actor-id / egress-mitm) and the authentication
    ConfigMap for the in-cluster issuer. These hold private keys and
    therefore can never be committed to this repo.
 
-4. **Model configuration** — intentionally deferred. Add a ModelConfig
+5. **Model configuration** — intentionally deferred. Add a ModelConfig
    later (UI or manifest) once a provider key is chosen; the egress
    gateway injects credentials so agents never hold keys.
+
+## Bring-up notes
+
+- **cri-o on `oci-sea-00` does not honor `NET_BIND_SERVICE`** for
+  non-root containers (verified 2026-12-09 with a minimal pod), so
+  `ate-api-server` cannot bind `:443`. The `substrate` HelmRelease
+  post-renders its listener to `:8443` and repoints the headless Service
+  `api` targetPort; the Service port stays `443`, so callers
+  (`ate-controller`, `atenet-egress`, `atenet-router`) are unchanged.
 
 ## Verification
 
