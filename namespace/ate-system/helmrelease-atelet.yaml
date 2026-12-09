@@ -4,6 +4,8 @@ metadata:
   name: substrate-atelet
   namespace: ate-system
 spec:
+  dependsOn:
+    - name: substrate-crds
   releaseName: substrate-atelet
   interval: 5m
   chart:
