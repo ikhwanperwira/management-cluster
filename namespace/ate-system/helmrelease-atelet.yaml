@@ -5,32 +5,25 @@ metadata:
   namespace: ate-system
 spec:
   dependsOn:
-    - name: substrate-crds
+  - name: substrate-crds
   releaseName: substrate-atelet
   interval: 5m
   chart:
     spec:
       chart: substrate/helm/substrate-atelet
-      version: "1.0.0"
+      version: 1.0.0
       sourceRef:
         kind: HelmRepository
         name: kagent
         namespace: flux-system
       interval: 1m
   postRenderers:
-    - kustomize:
-        patches:
-          - patch: |
-              apiVersion: apps/v1
-              kind: DaemonSet
-              spec:
-                template:
-                  spec:
-                    nodeSelector:
-                      kubernetes.io/hostname: oci-sea-00
-                    tolerations:
-                      - key: node-role.kubernetes.io/control-plane
-                        operator: Exists
-                        effect: NoSchedule
-            target:
-              kind: DaemonSet
+  - kustomize:
+      patches:
+      - patch: "apiVersion: apps/v1\nkind: DaemonSet\nmetadata:\n  name: atelet\n\
+          spec:\n  template:\n    spec:\n      nodeSelector:\n        kubernetes.io/hostname:\
+          \ oci-sea-00\n      tolerations:\n        - key: node-role.kubernetes.io/control-plane\n\
+          \          operator: Exists\n          effect: NoSchedule\n"
+        target:
+          kind: DaemonSet
+          name: atelet
