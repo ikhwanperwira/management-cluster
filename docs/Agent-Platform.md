@@ -84,12 +84,21 @@ toleration) per the scheduling contract (ADR-003/ADR-004); revisit when
 
 ## Bring-up notes
 
-- **cri-o on `oci-sea-00` does not honor `NET_BIND_SERVICE`** for
-  non-root containers (verified 2026-12-09 with a minimal pod), so
-  `ate-api-server` cannot bind `:443`. The `substrate` HelmRelease
-  post-renders its listener to `:8443` and repoints the headless Service
-  `api` targetPort; the Service port stays `443`, so callers
-  (`ate-controller`, `atenet-egress`, `atenet-router`) are unchanged.
+- **Privileged ports on `oci-sea-00`.** cri-o 1.35 does not honor
+  `NET_BIND_SERVICE` for non-root containers, which breaks Substrate's
+  native `:443` listeners (ate-api-server, worker atunnel). Fix is a
+  host drop-in `/etc/crio/crio.conf.d/20-unprivileged-ports.conf`:
+
+  ```ini
+  [crio.runtime]
+  default_sysctls = ["net.ipv4.ip_unprivileged_port_start=0"]
+  ```
+
+  then `systemctl restart crio` (containers persist via conmon; the
+  sysctl applies to newly created pod network namespaces). Verified
+  2026-12-09: a non-root, zero-capability pod binds `:443`. This file
+  is host config and deliberately lives outside this repo; record it
+  in the node build runbook when one exists.
 
 ## Verification
 
