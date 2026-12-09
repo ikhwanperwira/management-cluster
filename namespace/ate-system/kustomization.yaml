@@ -4,4 +4,3 @@ resources:
   - namespace.yaml
   - helmrelease-substrate-crds.yaml
   - helmrelease-substrate.yaml
-  - helmrelease-atelet.yaml
