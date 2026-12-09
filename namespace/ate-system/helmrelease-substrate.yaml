@@ -45,21 +45,59 @@ spec:
   postRenderers:
   - kustomize:
       patches:
-      - patch: "apiVersion: apps/v1\nkind: Deployment\nspec:\n  template:\n    spec:\n\
-          \      nodeSelector:\n        kubernetes.io/hostname: oci-sea-00\n     \
-          \ tolerations:\n        - key: node-role.kubernetes.io/control-plane\n \
-          \         operator: Exists\n          effect: NoSchedule\n"
+      - patch: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: ate-api-server\n\
+          spec:\n  template:\n    spec:\n      nodeSelector:\n        kubernetes.io/hostname:\
+          \ oci-sea-00\n      tolerations:\n        - key: node-role.kubernetes.io/control-plane\n\
+          \          operator: Exists\n          effect: NoSchedule\n"
         target:
           kind: Deployment
-      - patch: "apiVersion: apps/v1\nkind: StatefulSet\nspec:\n  template:\n    spec:\n\
-          \      nodeSelector:\n        kubernetes.io/hostname: oci-sea-00\n     \
-          \ tolerations:\n        - key: node-role.kubernetes.io/control-plane\n \
-          \         operator: Exists\n          effect: NoSchedule\n"
+          name: ate-api-server
+      - patch: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: ate-controller\n\
+          spec:\n  template:\n    spec:\n      nodeSelector:\n        kubernetes.io/hostname:\
+          \ oci-sea-00\n      tolerations:\n        - key: node-role.kubernetes.io/control-plane\n\
+          \          operator: Exists\n          effect: NoSchedule\n"
         target:
-          kind: StatefulSet
-      - patch: "apiVersion: batch/v1\nkind: Job\nspec:\n  template:\n    spec:\n \
-          \     nodeSelector:\n        kubernetes.io/hostname: oci-sea-00\n      tolerations:\n\
-          \        - key: node-role.kubernetes.io/control-plane\n          operator:\
-          \ Exists\n          effect: NoSchedule\n"
+          kind: Deployment
+          name: ate-controller
+      - patch: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: ate-idp-server\n\
+          spec:\n  template:\n    spec:\n      nodeSelector:\n        kubernetes.io/hostname:\
+          \ oci-sea-00\n      tolerations:\n        - key: node-role.kubernetes.io/control-plane\n\
+          \          operator: Exists\n          effect: NoSchedule\n"
+        target:
+          kind: Deployment
+          name: ate-idp-server
+      - patch: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: atenet-egress\n\
+          spec:\n  template:\n    spec:\n      nodeSelector:\n        kubernetes.io/hostname:\
+          \ oci-sea-00\n      tolerations:\n        - key: node-role.kubernetes.io/control-plane\n\
+          \          operator: Exists\n          effect: NoSchedule\n"
+        target:
+          kind: Deployment
+          name: atenet-egress
+      - patch: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: atenet-router\n\
+          spec:\n  template:\n    spec:\n      nodeSelector:\n        kubernetes.io/hostname:\
+          \ oci-sea-00\n      tolerations:\n        - key: node-role.kubernetes.io/control-plane\n\
+          \          operator: Exists\n          effect: NoSchedule\n"
+        target:
+          kind: Deployment
+          name: atenet-router
+      - patch: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: k8s-credential-provider\n\
+          spec:\n  template:\n    spec:\n      nodeSelector:\n        kubernetes.io/hostname:\
+          \ oci-sea-00\n      tolerations:\n        - key: node-role.kubernetes.io/control-plane\n\
+          \          operator: Exists\n          effect: NoSchedule\n"
+        target:
+          kind: Deployment
+          name: k8s-credential-provider
+      - patch: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: rustfs\n\
+          spec:\n  template:\n    spec:\n      nodeSelector:\n        kubernetes.io/hostname:\
+          \ oci-sea-00\n      tolerations:\n        - key: node-role.kubernetes.io/control-plane\n\
+          \          operator: Exists\n          effect: NoSchedule\n"
+        target:
+          kind: Deployment
+          name: rustfs
+      - patch: "apiVersion: batch/v1\nkind: Job\nmetadata:\n  name: rustfs-bucket-init\n\
+          spec:\n  template:\n    spec:\n      nodeSelector:\n        kubernetes.io/hostname:\
+          \ oci-sea-00\n      tolerations:\n        - key: node-role.kubernetes.io/control-plane\n\
+          \          operator: Exists\n          effect: NoSchedule\n"
         target:
           kind: Job
+          name: rustfs-bucket-init
