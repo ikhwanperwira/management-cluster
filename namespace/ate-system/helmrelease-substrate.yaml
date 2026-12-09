@@ -101,3 +101,31 @@ spec:
         target:
           kind: Job
           name: rustfs-bucket-init
+      # oci-sea-00 cri-o 1.35.1 does not honor NET_BIND_SERVICE for non-root
+      # containers (verified empirically 2026-12-09), so the api-server cannot
+      # bind :443. Move the container listener to 8443 and keep the headless
+      # Service `api` on port 443 so callers (ate-controller, atenet-egress,
+      # atenet-router) are unchanged.
+      - patch: |
+          - op: replace
+            path: /spec/template/spec/containers/0/args/3
+            value: "--grpc-listen-addr=0.0.0.0:8443"
+        target:
+          kind: Deployment
+          name: ate-api-server
+      - patch: |
+          - op: replace
+            path: /spec/template/spec/containers/0/ports/0
+            value:
+              containerPort: 8443
+              protocol: TCP
+        target:
+          kind: Deployment
+          name: ate-api-server
+      - patch: |
+          - op: replace
+            path: /spec/ports/0/targetPort
+            value: 8443
+        target:
+          kind: Service
+          name: api
