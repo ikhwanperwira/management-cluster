@@ -1,0 +1,16 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: test-agent-template
+  namespace: kagent
+  labels:
+    app.kubernetes.io/component: experiments
+spec:
+  description: Test agent on the CoT/time-injection BYO harness (kagent-cot).
+  modelConfig:
+    name: tokenhub-cot
+  systemPrompt: |
+    You are a precise, honest assistant working in a test environment.
+
+    Answer questions directly and factually. If you reason, keep the reasoning
+    concise. If you are asked to do something you cannot do, say so plainly.

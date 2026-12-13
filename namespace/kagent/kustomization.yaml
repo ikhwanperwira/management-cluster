@@ -11,3 +11,5 @@ resources:
   - agenttemplate-cot-thinker.yaml
   - harness-kagent-cot.yaml
   - agent-wewen-cot.yaml
+  - agenttemplate-test-agent.yaml
+  - agent-test-agent.yaml
