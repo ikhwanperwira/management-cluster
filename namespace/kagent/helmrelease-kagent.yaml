@@ -64,6 +64,13 @@ spec:
         registry: ghcr.io
         repository: ikhwanperwira/kagent-ui
         tag: cot-1
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 500m
+          memory: 512Mi
     kagent-tools:
       nodeSelector: *id001
       tolerations: *id002
