@@ -8,6 +8,8 @@ metadata:
 spec:
   harnessRef:
     name: kagent-cot
+  egressPolicyRefs:
+    - name: time-api-egress
   template:
     ref:
       name: test-agent-template

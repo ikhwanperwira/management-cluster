@@ -12,7 +12,7 @@ spec:
     command: ["/app"]
   env:
     - name: KAGENT_TIME_NTP_SERVERS
-      value: time.cloudflare.com,ntp.ubuntu.com,pool.ntp.org
+      value: https://worldtimeapi.org/api/timezone/UTC,time.cloudflare.com,ntp.ubuntu.com,pool.ntp.org
     - name: KAGENT_TIME_UTC_OFFSET
       value: "+07:00"
     - name: KAGENT_TIME_TZ_NAME
