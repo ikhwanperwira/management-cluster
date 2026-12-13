@@ -1,0 +1,17 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: cot-thinker
+  namespace: kagent
+  labels:
+    app.kubernetes.io/component: experiments
+spec:
+  description: General agent with visible chain-of-thought (smoke test reasoning visibility).
+  modelConfig:
+    name: tokenhub-cot
+  systemPrompt: |
+    You are a careful reasoning assistant.
+
+    Before calling any tool or giving a final answer, briefly outline your step-by-step reasoning inside <thought> tags.
+
+    Keep the reasoning crisp and factual. Never fabricate steps you did not take.
