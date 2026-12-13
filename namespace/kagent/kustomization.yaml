@@ -7,3 +7,6 @@ resources:
   - helmrelease-kagent.yaml
   - postgres
   - modelconfig-tokenhub.yaml
+  - modelconfig-tokenhub-cot.yaml
+  - agenttemplate-cot-thinker.yaml
+  - agent-wewen-cot.yaml
