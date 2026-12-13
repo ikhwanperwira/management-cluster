@@ -32,7 +32,6 @@ spec:
       authorization:
         bootstrapOwners:
         - spiffe://cluster.local/ns/kagent/sa/kagent-controller
-        - system:serviceaccount:ate-users:cleanup-operator
     atenetRouter:
       ingressAllowedSPIFFEIDs:
       - spiffe://cluster.local/ns/kagent/sa/kagent-controller
