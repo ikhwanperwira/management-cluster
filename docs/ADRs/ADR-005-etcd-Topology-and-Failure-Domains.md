@@ -13,18 +13,16 @@ The cluster inventory identifies:
 
 -   **euserv-eu-00:** external-etcd-only, NotReady
 
-euserv-eu-00 has been unavailable since July 2026 and has:
-
--   Ready: Unknown
-
--   Kubelet stopped posting node status
-
--   Unschedulable: true
-
--   It has no running pods.
+euserv-eu-00 carries a **Ready: Unknown / unschedulable** Kubernetes
+Node object because its kubelet does not post status. That Node record
+does not reflect the host's health: on 2026-12-13 (supervised recovery)
+its SSH and etcd endpoints (`100.96.0.2:2379`, `2380`) were reachable,
+and its etcd member was running and nearly caught up with the quorum
+leader. The cluster must therefore not equate "Node ready: unknown /
+unavailable" with "host dead".
 
 The inventory therefore distinguishes an active control-plane/etcd
-population from an unavailable historical etcd node.
+population from a host whose Kubernetes Node object is stale.
 
 ## Decision
 
@@ -46,6 +44,9 @@ treated as evidence that the node is operational.
 
 -   euserv-eu-00 remains relevant to historical cluster state and
     > lifecycle discussions.
+-   Amendment 2026-12-13: the "unavailable since July 2026" claim was
+    > retired as factually wrong; host liveness is verified against
+    > network/service probes, not the k8s Node record.
 
 -   Any future analysis of etcd quorum or failure tolerance must
     > distinguish active etcd membership from Kubernetes Node objects.
