@@ -60,6 +60,10 @@ spec:
     ui:
       nodeSelector: *id001
       tolerations: *id002
+      image:
+        registry: ghcr.io
+        repository: ikhwanperwira/kagent-ui
+        tag: cot-1
     kagent-tools:
       nodeSelector: *id001
       tolerations: *id002
