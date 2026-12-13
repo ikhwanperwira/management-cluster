@@ -10,3 +10,4 @@ spec:
     - origin: https://www.google.com
     - origin: https://www.cloudflare.com
     - origin: https://timeapi.io
+    - origin: https://time.cloudflare.com
