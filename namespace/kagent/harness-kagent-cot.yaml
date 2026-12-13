@@ -8,7 +8,7 @@ metadata:
 spec:
   byo: {}
   workload:
-    image: ghcr.io/ikhwanperwira/golang-adk@sha256:74bbd4738d71b99ff0bf5240ca6bc201759f39cd9af93cfcaa639d06680e5e12
+    image: ghcr.io/ikhwanperwira/golang-adk@sha256:2c0916c4dc6f108613fa0748f4d7167609a2dbce142d4c84505e3d2eadb6eb90
     command: ["/app"]
   env:
     - name: KAGENT_TIME_NTP_SERVERS
