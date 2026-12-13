@@ -1,0 +1,24 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: kagent-cot
+  namespace: kagent
+  labels:
+    app.kubernetes.io/component: experiments
+spec:
+  byo: {}
+  workload:
+    image: ghcr.io/ikhwanperwira/golang-adk@sha256:1a9d610b7273c1bb11aab0a2a19e52a578e2adb6556e00c93b3ef6eb0271942d
+    command: ["/app"]
+  env:
+    - name: KAGENT_TIME_NTP_SERVERS
+      value: time.cloudflare.com,ntp.ubuntu.com,pool.ntp.org
+    - name: KAGENT_TIME_UTC_OFFSET
+      value: "+07:00"
+    - name: KAGENT_TIME_TZ_NAME
+      value: Asia/Jakarta
+  substrate:
+    snapshotPolicy:
+      location: s3://ate-snapshots/kagent/
+    workerPoolRef:
+      name: kagent-default
