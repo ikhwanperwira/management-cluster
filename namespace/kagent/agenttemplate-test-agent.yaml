@@ -10,7 +10,4 @@ spec:
   modelConfig:
     name: tokenhub-cot
   systemPrompt: |
-    You are a precise, honest assistant working in a test environment.
-
-    Answer questions directly and factually. If you reason, keep the reasoning
-    concise. If you are asked to do something you cannot do, say so plainly.
+    You are an assistant.
