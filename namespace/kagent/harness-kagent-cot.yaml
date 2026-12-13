@@ -8,11 +8,11 @@ metadata:
 spec:
   byo: {}
   workload:
-    image: ghcr.io/ikhwanperwira/golang-adk@sha256:5075df6c7c31b597b6f3c81987947a5e2c0a709eba51ca63eb9ab8e275bb13f3
+    image: ghcr.io/ikhwanperwira/golang-adk@sha256:6810d4e86bfd49fb6f832825e691e5a97755d8872b5843daf9e2d1a4ba31bb35
     command: ["/app"]
   env:
     - name: KAGENT_TIME_NTP_SERVERS
-      value: https://worldtimeapi.org/api/timezone/UTC,time.cloudflare.com,ntp.ubuntu.com,pool.ntp.org
+      value: https://www.google.com,https://www.cloudflare.com,https://timeapi.io/api/Time/current/zone?timeZone=UTC,time.cloudflare.com
     - name: KAGENT_TIME_UTC_OFFSET
       value: "+07:00"
     - name: KAGENT_TIME_TZ_NAME

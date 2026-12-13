@@ -7,4 +7,6 @@ metadata:
     app.kubernetes.io/component: experiments
 spec:
   destinations:
-    - origin: https://worldtimeapi.org
+    - origin: https://www.google.com
+    - origin: https://www.cloudflare.com
+    - origin: https://timeapi.io
