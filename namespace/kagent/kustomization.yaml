@@ -10,5 +10,7 @@ resources:
   - modelconfig-tokenhub-cot.yaml
   - harness-kagent-cot.yaml
   - agenttemplate-cot-agent.yaml
+  - agenttemplate-context-summarizer.yaml
+  - agent-context-summarizer.yaml
   - agent-cot-agent.yaml
   - egress-time-api.yaml
