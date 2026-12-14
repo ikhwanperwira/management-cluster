@@ -17,8 +17,6 @@ spec:
       value: "+07:00"
     - name: KAGENT_TIME_TZ_NAME
       value: Asia/Jakarta
-    - name: KAGENT_CONTEXT_DUMP
-      value: "1"
   substrate:
     snapshotPolicy:
       location: s3://ate-snapshots/kagent/
