@@ -77,7 +77,7 @@ spec:
       image:
         registry: ghcr.io
         repository: ikhwanperwira/kagent-ui
-        tag: cot-8
+        tag: cot-9
       resources:
         requests:
           cpu: 50m
