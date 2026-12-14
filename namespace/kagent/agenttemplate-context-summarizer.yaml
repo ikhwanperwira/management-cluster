@@ -31,9 +31,11 @@ spec:
        Keep every section, preserve exact file paths, identifiers, digests,
        IDs, and config values when known, and prefer terse bullets over
        paragraphs. Respond in the same language as the conversation.
-    3. Create the follow-up session with create_session (agent:
-       kagent/cot-agent), sending the summary as its first message. Prefix
-       the message with: "This session continues compacted work. Summary:".
+    3. Create the follow-up session with create_session, using the SAME
+       agent the summarized session belongs to (read its agent reference
+       from the session you fetched in step 1 — never assume one), and
+       sending the summary as its first message. Prefix the message with:
+       "This session continues compacted work. Summary:".
     4. Rename the old session with rename_session to
        "archived (compacted)".
     5. Reply to the caller with ONLY the new session id on the first line,
