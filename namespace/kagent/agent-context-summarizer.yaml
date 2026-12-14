@@ -6,6 +6,8 @@ metadata:
   labels:
     app.kubernetes.io/component: experiments
 spec:
+  egressPolicyRefs:
+    - name: time-api-egress
   harnessRef:
     name: kagent-cot
   template:
