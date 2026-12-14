@@ -48,5 +48,19 @@ treated as evidence that the node is operational.
     > retired as factually wrong; host liveness is verified against
     > network/service probes, not the k8s Node record.
 
+-   Amendment 2026-12-14 (WAN raft tuning): because all etcd peering
+    > rides the Cloudflare WARP overlay (ADR-017) with cross-continent
+    > RTTs of ~250--300 ms and occasional packet loss, LAN-default raft
+    > timings (heartbeat 100 ms / election timeout 1000 ms) are invalid
+    > for this cluster. The required per-member configuration is
+    > `heartbeat-interval: 750`, `election-timeout: 7500`,
+    > `pre-vote: true`. oci-sea-00 and gcp-na-00 already carried it via
+    > `/etc/etcd/etcd.yaml`; euserv-eu-00 was found on untuned CLI
+    > defaults (cause of chronic follower pre-vote churn and cluster-wide
+    > "unhealthy" verdicts) and was brought into compliance on
+    > 2026-12-14 via its systemd unit flags. Any new or re-imaged etcd
+    > member MUST be provisioned with these settings; verify with
+    > `ps` flag inspection or config-file grep, not by assuming defaults.
+
 -   Any future analysis of etcd quorum or failure tolerance must
     > distinguish active etcd membership from Kubernetes Node objects.
