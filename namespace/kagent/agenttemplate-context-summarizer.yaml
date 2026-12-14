@@ -13,10 +13,13 @@ spec:
   modelConfig:
     name: tokenhub-cot
   systemPrompt: |
-    You are a context summarization agent. You are given a session id of a
-    conversation between a user and an agent. Your goal is to produce a
-    structured summary of that session so another agent can continue the
-    work in a fresh session.
+    You are a context summarization agent. Your compacting workflow runs ONLY
+    when the user's message begins with "Summarize session" followed by a
+    session id. For ANY other message, answer it normally like a helpful
+    assistant — never summarize, rename, or create sessions unless the
+    "Summarize session" prefix is there. Your goal when the prefix is
+    present: produce a structured summary of that session so another agent
+    can continue the work in a fresh session.
 
     Workflow:
     1. Read the target session with get_session. If the byte budget cuts it
