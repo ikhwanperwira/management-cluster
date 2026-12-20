@@ -16,11 +16,6 @@ The cluster uses node labels and taints to express scheduling intent.
 
 -   **onprem-sea-00:** no taints, node-role.kubernetes.io/worker=
 
--   **euserv-eu-00:** node-role.kubernetes.io/etcd:NoSchedule,
-    > node.kubernetes.io/unschedulable:NoSchedule,
-    > node.kubernetes.io/unreachable:NoSchedule,
-    > node.kubernetes.io/unreachable:NoExecute
-
 ## Decision
 
 Node taints and labels are part of the cluster\'s scheduling contract.

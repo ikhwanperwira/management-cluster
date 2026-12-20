@@ -17,8 +17,6 @@ Each node has a dedicated PodCIDR:
 
 -   **onprem-sea-00:** 198.18.1.0/24
 
--   **euserv-eu-00:** 198.18.2.0/24
-
 The nodes report:
 
 -   NetworkUnavailable: False

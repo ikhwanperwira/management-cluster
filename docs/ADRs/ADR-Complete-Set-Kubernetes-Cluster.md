@@ -1,63 +1,50 @@
 # Kubernetes Cluster Architecture Decision Records (ADRs)
 
 This document contains the complete set of Architecture Decision Records
-(ADR-001 through ADR-016) grounded in the Kubernetes cluster inventory.
+(ADR-001 through ADR-017) grounded in the Kubernetes cluster inventory.
 
-## ADR-001 --- Kubernetes Cluster Topology
+### ADR-001 --- Kubernetes Cluster Topology
 
-**Status:** Accepted\
+**Status:** Accepted (updated 2026-12-21)\
 **Date:** 2026-08-26
 
 ### Context
 
 The Kubernetes cluster is distributed across multiple infrastructure
-locations and contains three currently operational Kubernetes nodes plus
-one historical/unavailable node.
+locations and providers.
 
 **Current topology:**
 
-  -------------------------------------------------------------------------------------
-  **Node**        **Location**   **Architecture**   **Role**             **State**
-  --------------- -------------- ------------------ -------------------- --------------
-  gcp-na-00       GCP / NA       amd64              control-plane + etcd Ready
-
-  oci-sea-00      OCI / SEA      arm64              control-plane + etcd Ready
-
-  onprem-sea-00   On-prem / SEA  arm64              worker               Ready
-
-  euserv-eu-00    EU             ---                external-etcd-only   NotReady
-  -------------------------------------------------------------------------------------
+| Node          | Location      | Arch  | Role                 | State                        |
+|---------------|---------------|-------|----------------------|------------------------------|
+| oci-sea-00    | OCI / SEA     | arm64 | control-plane + etcd | Ready, schedulable           |
+| gcp-na-00     | GCP / NA      | amd64 | control-plane + etcd | NotReady, SchedulingDisabled |
+| onprem-sea-00 | On-prem / SEA | arm64 | worker               | NotReady, SchedulingDisabled |
 
 The cluster therefore combines cloud and on-prem infrastructure and
 multiple CPU architectures.
 
+The etcd cluster additionally has a third voting member, vpsfree-eu-00
+(VPSFree / EU), which has no Kubernetes Node object — it serves as
+external etcd only (see ADR-005).
+
 ### Decision
 
 The Kubernetes cluster is operated as a distributed, multi-location
-Kubernetes cluster with:
-
--   **two active control-plane/etcd nodes:** gcp-na-00, oci-sea-00
-
--   **one active worker node:** onprem-sea-00
-
--   **one historical/unavailable external-etcd node:** euserv-eu-00
-
-The node inventory and role assignments above are considered the
-authoritative description of the current cluster topology.
+Kubernetes cluster with the node inventory and role assignments above
+as the authoritative description of the current topology.
 
 ### Consequences
 
--   Cluster architecture spans infrastructure providers and locations.
+- Cluster architecture spans infrastructure providers and locations.
+- Control-plane and workload placement cannot be assumed to be
+  homogeneous.
+- CPU architecture must be considered when scheduling workloads.
+- Effective compute capacity is currently a single schedulable node
+  (oci-sea-00); cordoned nodes provide etcd/control-plane redundancy
+  roles but not workload capacity.
 
--   Control-plane and workload placement cannot be assumed to be
-    > homogeneous.
-
--   CPU architecture must be considered when scheduling workloads.
-
--   The unavailable euserv-eu-00 must be distinguished from active
-    > cluster nodes in architectural discussions.
-
-## ADR-002 --- Control-Plane Placement
+### ADR-002 --- Control-Plane Placement
 
 **Status:** Accepted\
 **Date:** 2026-08-26
@@ -114,7 +101,7 @@ nodes.
 -   A pod running on a control-plane node is not, by itself, evidence of
     > incorrect scheduling.
 
-## ADR-003 --- Worker Placement and Workload Scheduling
+### ADR-003 --- Worker Placement and Workload Scheduling
 
 **Status:** Accepted\
 **Date:** 2026-08-26
@@ -154,7 +141,7 @@ control-plane taint.
 -   Pod placement must account for the fact that the worker and
     > control-plane pools are distinct.
 
-## ADR-004 --- Node Taints, Labels and Scheduling Policy
+### ADR-004 --- Node Taints, Labels and Scheduling Policy
 
 **Status:** Accepted\
 **Date:** 2026-08-26
@@ -171,11 +158,6 @@ The cluster uses node labels and taints to express scheduling intent.
     > low-resource=true:NoSchedule
 
 -   **onprem-sea-00:** no taints, node-role.kubernetes.io/worker=
-
--   **euserv-eu-00:** node-role.kubernetes.io/etcd:NoSchedule,
-    > node.kubernetes.io/unschedulable:NoSchedule,
-    > node.kubernetes.io/unreachable:NoSchedule,
-    > node.kubernetes.io/unreachable:NoExecute
 
 ### Decision
 
@@ -216,59 +198,54 @@ complete combination of:
     > alone. Its scheduling constraints must be inspected together with
     > node taints and available resources.
 
-## ADR-005 --- etcd Topology and Failure Domains
+### ADR-005 --- etcd Topology and Failure Domains
 
-**Status:** Accepted\
+**Status:** Accepted (updated 2026-12-21)\
 **Date:** 2026-08-26
 
 ### Context
 
-The cluster inventory identifies:
+The Kubernetes control plane is backed by an external etcd cluster
+(cluster ID `99eb2c4e99d500e6`, all members v3.6.11) spanning three
+providers and three regions over the Cloudflare WARP overlay (ADR-017).
 
--   **gcp-na-00:** control-plane + etcd
+Current voting members:
 
--   **oci-sea-00:** control-plane + etcd
+| Member           | Provider / Region     | Arch  | Peer URL                     |
+|------------------|-----------------------|-------|------------------------------|
+| etcd-sea         | OCI / SEA             | arm64 | https://100.96.0.34:2380     |
+| etcd-na          | GCP / NA              | amd64 | https://100.96.0.28:2380     |
+| vpsfree-eu-00    | VPSFree / EU (LXC)    | amd64 | https://100.96.0.17:2380     |
 
--   **euserv-eu-00:** external-etcd-only, NotReady
+Quorum = 2 of 3 voters.
 
-euserv-eu-00 has been unavailable since July 2026 and has:
+WAN timing, uniform on all members: heartbeat interval 750 ms, election
+timeout 7500 ms, pre-vote enabled.
 
--   Ready: Unknown
-
--   Kubelet stopped posting node status
-
--   Unschedulable: true
-
--   It has no running pods.
-
-The inventory therefore distinguishes an active control-plane/etcd
-population from an unavailable historical etcd node.
+Known member constraint: vpsfree-eu-00 runs with a ~192 MiB memory
+cgroup, an effective ~0.4 vCPU quota, and a ~2.9 GB root filesystem.
+It is a functional voter with thin margins; its resource headroom is an
+operational watch item.
 
 ### Decision
 
-The active Kubernetes control-plane/etcd topology is recorded as:
-
--   **gcp-na-00**
-
--   **oci-sea-00**
-
-euserv-eu-00 is recorded as an unavailable external-etcd-only node, not
-as an active Kubernetes compute node.
-
-The existence of the Kubernetes Node object for euserv-eu-00 is not
-treated as evidence that the node is operational.
+- The etcd topology is the three voting members above; provider and
+  region diversity is preserved intentionally.
+- The WAN timing parameters are part of the cluster contract and must
+  not be changed on a single member only.
+- Kubernetes Node objects are not evidence of etcd membership; the
+  authoritative membership state is the etcd member list.
 
 ### Consequences
 
--   The active control-plane/etcd topology is explicitly documented.
+- The cluster tolerates the loss of any single voter; losing two voters
+  loses quorum.
+- Under a network partition, only the partition holding at least two
+  mutually reachable voters retains quorum.
+- vpsfree-eu-00's thin resource margins require monitoring; if the
+  member degrades, it is upgraded or replaced, not given more load.
 
--   euserv-eu-00 remains relevant to historical cluster state and
-    > lifecycle discussions.
-
--   Any future analysis of etcd quorum or failure tolerance must
-    > distinguish active etcd membership from Kubernetes Node objects.
-
-## ADR-006 --- Cluster Networking with Flannel
+### ADR-006 --- Cluster Networking with Flannel
 
 **Status:** Accepted\
 **Date:** 2026-08-26
@@ -286,8 +263,6 @@ Each node has a dedicated PodCIDR:
 -   **oci-sea-00:** 198.18.4.0/24
 
 -   **onprem-sea-00:** 198.18.1.0/24
-
--   **euserv-eu-00:** 198.18.2.0/24
 
 The nodes report:
 
@@ -312,7 +287,7 @@ networking layer.
 -   Node networking and Pod networking are distinct from the nodes\'
     > 100.96.0.x internal addresses.
 
-## ADR-007 --- Pod CIDR Allocation
+### ADR-007 --- Pod CIDR Allocation
 
 **Status:** Accepted\
 **Date:** 2026-08-26
@@ -327,8 +302,6 @@ The cluster currently assigns individual /24 PodCIDRs to nodes.
   **Node**                            **PodCIDR**
   ----------------------------------- -----------------------------------
   onprem-sea-00                       198.18.1.0/24
-
-  euserv-eu-00                        198.18.2.0/24
 
   gcp-na-00                           198.18.3.0/24
 
@@ -347,13 +320,12 @@ networking state.
 
 -   Each node has an identifiable PodCIDR.
 
--   The unavailable euserv-eu-00 retains its previously assigned PodCIDR
-    > in the Kubernetes inventory.
+-   PodCIDRs of removed nodes return to the unassigned pool.
 
 -   Pod IP addressing must not be confused with node InternalIP
     > addressing.
 
-## ADR-008 --- FluxCD Controller Placement
+### ADR-008 --- FluxCD Controller Placement
 
 **Status:** Accepted\
 **Date:** 2026-08-26
@@ -407,7 +379,7 @@ The Flux controllers are not considered statically bound to oci-sea-00.
 -   Current pod placement should not be interpreted as hostname
     > affinity.
 
-## ADR-009 --- System Workload Placement
+### ADR-009 --- System Workload Placement
 
 **Status:** Accepted\
 **Date:** 2026-08-26
@@ -454,7 +426,7 @@ node.
     > \'system pods run on control-plane\' or \'system pods run on
     > workers\' rule.
 
-## ADR-010 --- Resource-Constrained Node Policy
+### ADR-010 --- Resource-Constrained Node Policy
 
 **Status:** Accepted\
 **Date:** 2026-08-26
@@ -493,7 +465,7 @@ The low-resource=true:NoSchedule taint is part of its scheduling policy.
 -   Resource capacity must be considered independently from CPU
     > architecture or node role.
 
-## ADR-011 --- Multi-Architecture Cluster
+### ADR-011 --- Multi-Architecture Cluster
 
 **Status:** Accepted\
 **Date:** 2026-08-26
@@ -537,23 +509,17 @@ explicitly constrain it to compatible nodes.
 -   A generic kubernetes.io/os=linux selector does not constrain CPU
     > architecture.
 
-## ADR-012 --- Kubernetes Version Policy
+### ADR-012 --- Kubernetes Version Policy
 
 **Status:** Accepted\
-**Date:** 2026-08-26
+**Date:** 2026-08-26\
+**Last reviewed:** 2026-12-09 (version facts refreshed; policy unchanged)
 
 ### Context
 
-Current Kubernetes versions are:
-
--   **gcp-na-00:** v1.35.1
-
--   **oci-sea-00:** v1.35.1
-
--   **onprem-sea-00:** v1.35.6
-
-The control-plane nodes are therefore on the same Kubernetes version,
-while the worker is on a later patch release.
+Kubernetes versions are tracked per node. Control-plane nodes are kept
+on the same Kubernetes version, while the worker may run a different
+(later patch) release.
 
 ### Decision
 
@@ -561,18 +527,25 @@ The cluster records Kubernetes version at node level and treats
 control-plane version consistency as a distinct architectural concern
 from worker versioning.
 
-The current versions are:
+Versions as of 2026-12-09:
 
--   **Control plane:** v1.35.1
+-   **gcp-na-00 (control plane):** v1.37.3
+-   **oci-sea-00 (control plane):** v1.37.3
+-   **onprem-sea-00 (worker):** v1.35.6
 
--   **Worker:** v1.35.6
+Control plane was upgraded 2026-12-08 (v1.35.1 -> v1.36.7 -> v1.37.3,
+staged by kubeadm minor-version policy) to satisfy the Kubernetes >= 1.37
+requirement of the agent-platform runtime (PodCertificateRequest and
+ClusterTrustBundle GA). Kubelet/kubectl binaries remain at v1.35.1 on
+control-plane nodes (supported skew N-2); a follow-up maintenance window
+should align them with the control plane.
 
 ### Consequences
 
 -   Version differences between nodes must be considered when evaluating
     > cluster behavior, upgrades, and compatibility.
 
-## ADR-013 --- Container Runtime
+### ADR-013 --- Container Runtime
 
 **Status:** Accepted\
 **Date:** 2026-08-26
@@ -602,101 +575,86 @@ Runtime version is tracked independently per node.
 
 -   Runtime version should be included in future compatibility analysis.
 
-## ADR-014 --- Node Lifecycle and Decommissioning
+### ADR-014 --- Node Lifecycle and Decommissioning
 
-**Status:** Accepted\
+**Status:** Accepted (updated 2026-12-21)\
 **Date:** 2026-08-26
 
 ### Context
 
-euserv-eu-00 remains represented as a Kubernetes Node but is
-unavailable:
-
--   **Ready:** Unknown
-
--   **Unschedulable:** true
-
--   It carries unreachable and unschedulable taints and has no running
-    > pods.
+Node lifecycle state is distinct from the existence of a Kubernetes
+Node object.
 
 ### Decision
-
-Node lifecycle state is distinguished from the existence of a Kubernetes
-Node object.
 
 A node can be:
 
 -   active and schedulable,
 
--   active but unschedulable,
+-   active but unschedulable (cordoned),
 
 -   unreachable/unavailable,
 
--   historical/decommissioned.
+-   decommissioned (removed from the inventory).
 
-euserv-eu-00 is currently classified as unavailable.
+Decommissioning a node means, in order: removal from etcd membership
+(if applicable), deletion of the Kubernetes Node object, and release of
+its reserved addresses (overlay IP, PodCIDR).
+
+Reference application: euserv-eu-00 is decommissioned (removed from
+etcd membership and from the Kubernetes inventory); its former etcd
+role is served by vpsfree-eu-00 (see ADR-005).
 
 ### Consequences
 
--   Cluster inventory must not equate \'Node object exists\' with \'node
-    > is operational.\'
+-   Cluster inventory must not equate 'Node object exists' with 'node
+    > is operational.'
 
-## ADR-015 --- High Availability and Failure Model
+-   Address bookkeeping (WARP IP, PodCIDR) must follow the lifecycle
+    > state of the node, not the other way around.
 
-**Status:** Accepted\
+### ADR-015 --- High Availability and Failure Model
+
+**Status:** Accepted (updated 2026-12-21)\
 **Date:** 2026-08-26
 
 ### Context
 
-The cluster has two active control-plane/etcd nodes in different
-infrastructure locations:
+The cluster's redundancy properties differ per component:
 
-GCP / NA
+**etcd:** three voting members across three providers/regions
+(see ADR-005). Quorum = 2 of 3; tolerates the loss of any one voter.
 
-└── gcp-na-00
+**Kubernetes control plane:** two control-plane nodes (oci-sea-00,
+gcp-na-00), of which one is cordoned/unavailable for scheduling.
 
-OCI / SEA
-
-└── oci-sea-00
-
-It also has a single active worker:
-
-onprem / SEA
-
-└── onprem-sea-00
-
-A previously used external-etcd-only node exists in the inventory but is
-unavailable.
+**Worker capacity:** one worker node (onprem-sea-00), currently
+cordoned.
 
 ### Decision
 
-The cluster\'s HA model is defined separately for:
+The cluster's HA model is defined per component:
 
-**Control plane:**
+- etcd quorum follows the three-voter topology in ADR-005; failure
+  domains are provider/region boundaries.
 
-Two active control-plane nodes provide distributed control-plane
-infrastructure.
+- Control-plane redundancy and workload-capacity redundancy are not
+  equivalent properties and must be tracked separately.
 
-**Worker capacity:**
-
-Only one active general-purpose worker node currently exists. Therefore,
-control-plane redundancy and workload-capacity redundancy are not
-equivalent properties.
-
-**Failure domains:**
-
-Infrastructure location is treated as a meaningful failure domain
-because active control-plane nodes are distributed across locations.
+- Infrastructure location is treated as a meaningful failure domain.
 
 ### Consequences
 
--   The cluster should not be described simply as \'HA\' without
-    > specifying the component being discussed.
+- The cluster must not be described simply as 'HA' without specifying
+  the component being discussed.
 
--   In particular: Control-plane redundancy does not imply redundant
-    > application-worker capacity.
+- Control-plane redundancy does not imply redundant application-worker
+  capacity.
 
-## ADR-016 --- GitOps Ownership Model
+- A network partition retains etcd quorum only on the side holding at
+  least two mutually reachable voters.
+
+### ADR-016 --- GitOps Ownership Model
 
 **Status:** Accepted\
 **Date:** 2026-08-26
@@ -738,9 +696,56 @@ Deployment policies.
 -   Flux controller placement is a scheduling concern separate from
     > GitOps ownership.
 
-## ADR Dependency Map
+### ADR-017 --- Node Overlay: Cloudflare WARP
 
-ADR dependency map
+**Status:** Accepted (updated 2026-12-21)\
+**Date:** 2026-12-09
+
+### Context
+
+The four nodes of the management cluster live on four different
+providers (OCI, GCP, VPSFree, on-prem Armbian) with no shared
+private LAN. Inter-node traffic — kubelet/apiserver/etcd peering, and
+administrative access from laptops — rides the **Cloudflare WARP**
+overlay. Each node runs `warp-cli` (Team account) and exposes a
+`CloudflareWARP` point-to-point interface (MTU 1280) whose address is
+the node's Kubernetes `InternalIP`:
+
+| Node            | WARP / Internal-IP | Role                 |
+|-----------------|--------------------|----------------------|
+| oci-sea-00      | 100.96.0.34        | control-plane (arm64)|
+| gcp-na-00       | 100.96.0.28        | control-plane (cordoned)|
+| vpsfree-eu-00   | 100.96.0.17        | external etcd voter (LXC)|
+| onprem-sea-00   | 100.96.0.31        | worker (cordoned)    |
+
+Administrator devices join the same WARP Team, which is how node
+services are reached directly, e.g. the kagent UI port-forward at
+`http://100.96.0.34:8780` and the reports server at
+`https://100.96.0.34:8790/`.
+
+This is **not** Tailscale; the interface and daemon are Cloudflare
+WARP, account ID `c3073f69cd600edc3b7db4aa989c0dd7`.
+
+### Decision
+
+Cloudflare WARP (Team) is the node overlay and the administrative
+access path for the management cluster. Node addresses above are the
+canonical addresses for node-level services and debugging.
+
+### Consequences
+
+- Node-to-node latency and availability depend on the WARP fabric
+  (external to all four providers). Cross-geo etcd raft traffic
+  (EU voter) is sensitive to this — see ADR-015 failure model.
+- MTU 1280 on the overlay: large payloads over node addresses may need
+  TCP MSS clamping or smaller packet expectations.
+- Access control to node services is WARP Team membership plus
+  host-level firewalls; services bound to `0.0.0.0` on a node are
+  reachable by every device on the Team unless firewalled.
+- If WARP is replaced, every node's `InternalIP` and all documentation
+  referencing the 100.96.0.0/16 addresses must be updated together.
+
+## ADR Dependency Map
 
 The resulting architecture can now be read in this order:
 
@@ -757,6 +762,8 @@ ADR-001 Cluster Topology
 ├── ADR-005 etcd Topology
 
 │ └── ADR-015 HA / Failure Model
+
+│ └── ADR-017 Node Overlay (WARP)
 
 │
 
