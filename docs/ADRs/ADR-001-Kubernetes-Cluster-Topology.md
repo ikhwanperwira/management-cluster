@@ -13,7 +13,7 @@ locations and providers.
 | Node          | Location      | Arch  | Role                 | State                        |
 |---------------|---------------|-------|----------------------|------------------------------|
 | oci-sea-00    | OCI / SEA     | arm64 | control-plane + etcd | Ready, schedulable           |
-| gcp-na-00     | GCP / NA      | amd64 | control-plane + etcd | NotReady, SchedulingDisabled |
+| gcp-na-00     | GCP / NA      | amd64 | control-plane + etcd | Ready; low-resource taint (see ADR-010) |
 | onprem-sea-00 | On-prem / SEA | arm64 | worker               | NotReady, SchedulingDisabled |
 
 The cluster therefore combines cloud and on-prem infrastructure and

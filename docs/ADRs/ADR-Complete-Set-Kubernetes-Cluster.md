@@ -18,7 +18,7 @@ locations and providers.
 | Node          | Location      | Arch  | Role                 | State                        |
 |---------------|---------------|-------|----------------------|------------------------------|
 | oci-sea-00    | OCI / SEA     | arm64 | control-plane + etcd | Ready, schedulable           |
-| gcp-na-00     | GCP / NA      | amd64 | control-plane + etcd | NotReady, SchedulingDisabled |
+| gcp-na-00     | GCP / NA      | amd64 | control-plane + etcd | Ready; low-resource taint (see ADR-010) |
 | onprem-sea-00 | On-prem / SEA | arm64 | worker               | NotReady, SchedulingDisabled |
 
 The cluster therefore combines cloud and on-prem infrastructure and
@@ -152,12 +152,17 @@ The cluster uses node labels and taints to express scheduling intent.
 
 **Current relevant configuration:**
 
--   **oci-sea-00:** node-role.kubernetes.io/control-plane:NoSchedule
+-   **oci-sea-00:** node-role.kubernetes.io/control-plane:NoSchedule —
+    > kubeadm default, present automatically on every control-plane
+    > node; not an office-decided policy.
 
--   **gcp-na-00:** node-role.kubernetes.io/control-plane:NoSchedule,
-    > low-resource=true:NoSchedule
+-   **gcp-na-00:** node-role.kubernetes.io/control-plane:NoSchedule
+    > (kubeadm default), low-resource=true:NoSchedule
 
 -   **onprem-sea-00:** no taints, node-role.kubernetes.io/worker=
+
+Office workloads (e.g. WAHA) run on oci-sea-00 because their manifests
+carry an explicit toleration for the control-plane taint.
 
 ### Decision
 
@@ -428,7 +433,7 @@ node.
 
 ### ADR-010 --- Resource-Constrained Node Policy
 
-**Status:** Accepted\
+**Status:** Accepted (updated 2026-12-21)\
 **Date:** 2026-08-26
 
 ### Context
@@ -453,6 +458,12 @@ The node currently hosts only its control-plane/system components.
 gcp-na-00 is treated as a resource-constrained control-plane node.
 
 The low-resource=true:NoSchedule taint is part of its scheduling policy.
+
+**Special case — intentional swap:** gcp-na-00 keeps an enabled ~2 GiB
+swapfile on purpose. Its kubelet therefore runs with
+`failSwapOn: false` in `/var/lib/kubelet/config.yaml`. The swap must
+not be disabled on this node; any kubelet flag change that re-enables
+`failSwapOn` will knock the node out (kubelet exits on startup).
 
 ### Consequences
 

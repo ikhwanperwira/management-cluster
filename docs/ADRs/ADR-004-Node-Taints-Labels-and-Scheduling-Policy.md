@@ -9,12 +9,17 @@ The cluster uses node labels and taints to express scheduling intent.
 
 **Current relevant configuration:**
 
--   **oci-sea-00:** node-role.kubernetes.io/control-plane:NoSchedule
+-   **oci-sea-00:** node-role.kubernetes.io/control-plane:NoSchedule —
+    > kubeadm default, present automatically on every control-plane
+    > node; not an office-decided policy.
 
--   **gcp-na-00:** node-role.kubernetes.io/control-plane:NoSchedule,
-    > low-resource=true:NoSchedule
+-   **gcp-na-00:** node-role.kubernetes.io/control-plane:NoSchedule
+    > (kubeadm default), low-resource=true:NoSchedule
 
 -   **onprem-sea-00:** no taints, node-role.kubernetes.io/worker=
+
+Office workloads (e.g. WAHA) run on oci-sea-00 because their manifests
+carry an explicit toleration for the control-plane taint.
 
 ## Decision
 
