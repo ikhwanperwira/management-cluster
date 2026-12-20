@@ -1,0 +1,15 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: cot-agent
+  namespace: kagent
+  labels:
+    app.kubernetes.io/component: experiments
+spec:
+  harnessRef:
+    name: kagent-cot
+  egressPolicyRefs:
+    - name: time-api-egress
+  template:
+    ref:
+      name: cot-agent

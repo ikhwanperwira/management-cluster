@@ -1,0 +1,15 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: context-summarizer
+  namespace: kagent
+  labels:
+    app.kubernetes.io/component: experiments
+spec:
+  egressPolicyRefs:
+    - name: time-api-egress
+  harnessRef:
+    name: kagent-cot
+  template:
+    ref:
+      name: context-summarizer

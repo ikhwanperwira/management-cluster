@@ -10,6 +10,20 @@ spec:
     namespace: ate-system
   releaseName: kagent
   interval: 5m
+  # The chart hardcodes RemoteMCPServer kagent-api timeout: 30s, which long
+  # get_session/list_tasks reads (the context-summarizer compacting a big
+  # conversation) outrun. Raised to 5m here because the chart offers no
+  # value for it (matches its own sseReadTimeout).
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: RemoteMCPServer
+              name: kagent-api
+            patch: |
+              - op: replace
+                path: /spec/timeout
+                value: 5m0s
   chart:
     spec:
       chart: kagent/helm/kagent
@@ -60,6 +74,17 @@ spec:
     ui:
       nodeSelector: *id001
       tolerations: *id002
+      image:
+        registry: ghcr.io
+        repository: ikhwanperwira/kagent-ui
+        tag: cot-12
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 500m
+          memory: 512Mi
     kagent-tools:
       nodeSelector: *id001
       tolerations: *id002
