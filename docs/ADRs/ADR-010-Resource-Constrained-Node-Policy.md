@@ -1,6 +1,6 @@
 # ADR-010 --- Resource-Constrained Node Policy
 
-**Status:** Accepted\
+**Status:** Accepted (updated 2026-12-21)\
 **Date:** 2026-08-26
 
 ## Context
@@ -25,6 +25,12 @@ The node currently hosts only its control-plane/system components.
 gcp-na-00 is treated as a resource-constrained control-plane node.
 
 The low-resource=true:NoSchedule taint is part of its scheduling policy.
+
+**Special case — intentional swap:** gcp-na-00 keeps an enabled ~2 GiB
+swapfile on purpose. Its kubelet therefore runs with
+`failSwapOn: false` in `/var/lib/kubelet/config.yaml`. The swap must
+not be disabled on this node; any kubelet flag change that re-enables
+`failSwapOn` will knock the node out (kubelet exits on startup).
 
 ## Consequences
 
