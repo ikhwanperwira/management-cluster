@@ -1,54 +1,40 @@
 # ADR-015 --- High Availability and Failure Model
 
-**Status:** Accepted\
+**Status:** Accepted (updated 2026-12-21)\
 **Date:** 2026-08-26
 
 ## Context
 
-The cluster has two active control-plane/etcd nodes in different
-infrastructure locations:
+The cluster's redundancy properties differ per component:
 
-GCP / NA
+**etcd:** three voting members across three providers/regions
+(see ADR-005). Quorum = 2 of 3; tolerates the loss of any one voter.
 
-└── gcp-na-00
+**Kubernetes control plane:** two control-plane nodes (oci-sea-00,
+gcp-na-00), of which one is cordoned/unavailable for scheduling.
 
-OCI / SEA
-
-└── oci-sea-00
-
-It also has a single active worker:
-
-onprem / SEA
-
-└── onprem-sea-00
-
-A previously used external-etcd-only node exists in the inventory but is
-unavailable.
+**Worker capacity:** one worker node (onprem-sea-00), currently
+cordoned.
 
 ## Decision
 
-The cluster\'s HA model is defined separately for:
+The cluster's HA model is defined per component:
 
-**Control plane:**
+- etcd quorum follows the three-voter topology in ADR-005; failure
+  domains are provider/region boundaries.
 
-Two active control-plane nodes provide distributed control-plane
-infrastructure.
+- Control-plane redundancy and workload-capacity redundancy are not
+  equivalent properties and must be tracked separately.
 
-**Worker capacity:**
-
-Only one active general-purpose worker node currently exists. Therefore,
-control-plane redundancy and workload-capacity redundancy are not
-equivalent properties.
-
-**Failure domains:**
-
-Infrastructure location is treated as a meaningful failure domain
-because active control-plane nodes are distributed across locations.
+- Infrastructure location is treated as a meaningful failure domain.
 
 ## Consequences
 
--   The cluster should not be described simply as \'HA\' without
-    > specifying the component being discussed.
+- The cluster must not be described simply as 'HA' without specifying
+  the component being discussed.
 
--   In particular: Control-plane redundancy does not imply redundant
-    > application-worker capacity.
+- Control-plane redundancy does not imply redundant application-worker
+  capacity.
+
+- A network partition retains etcd quorum only on the side holding at
+  least two mutually reachable voters.

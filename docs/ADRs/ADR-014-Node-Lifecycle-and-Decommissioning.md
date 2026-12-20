@@ -1,38 +1,37 @@
 # ADR-014 --- Node Lifecycle and Decommissioning
 
-**Status:** Accepted\
+**Status:** Accepted (updated 2026-12-21)\
 **Date:** 2026-08-26
 
 ## Context
 
-euserv-eu-00 remains represented as a Kubernetes Node but is
-unavailable:
-
--   **Ready:** Unknown
-
--   **Unschedulable:** true
-
--   It carries unreachable and unschedulable taints and has no running
-    > pods.
+Node lifecycle state is distinct from the existence of a Kubernetes
+Node object.
 
 ## Decision
-
-Node lifecycle state is distinguished from the existence of a Kubernetes
-Node object.
 
 A node can be:
 
 -   active and schedulable,
 
--   active but unschedulable,
+-   active but unschedulable (cordoned),
 
 -   unreachable/unavailable,
 
--   historical/decommissioned.
+-   decommissioned (removed from the inventory).
 
-euserv-eu-00 is currently classified as unavailable.
+Decommissioning a node means, in order: removal from etcd membership
+(if applicable), deletion of the Kubernetes Node object, and release of
+its reserved addresses (overlay IP, PodCIDR).
+
+Reference application: euserv-eu-00 is decommissioned (removed from
+etcd membership and from the Kubernetes inventory); its former etcd
+role is served by vpsfree-eu-00 (see ADR-005).
 
 ## Consequences
 
--   Cluster inventory must not equate \'Node object exists\' with \'node
-    > is operational.\'
+-   Cluster inventory must not equate 'Node object exists' with 'node
+    > is operational.'
+
+-   Address bookkeeping (WARP IP, PodCIDR) must follow the lifecycle
+    > state of the node, not the other way around.

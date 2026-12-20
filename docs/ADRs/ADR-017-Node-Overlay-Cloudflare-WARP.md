@@ -1,12 +1,12 @@
 # ADR-017 --- Node Overlay: Cloudflare WARP
 
-**Status:** Accepted\
+**Status:** Accepted (updated 2026-12-21)\
 **Date:** 2026-12-09
 
 ## Context
 
 The four nodes of the management cluster live on four different
-providers (OCI, GCP, Hetzner-euserv, on-prem Armbian) with no shared
+providers (OCI, GCP, VPSFree, on-prem Armbian) with no shared
 private LAN. Inter-node traffic — kubelet/apiserver/etcd peering, and
 administrative access from laptops — rides the **Cloudflare WARP**
 overlay. Each node runs `warp-cli` (Team account) and exposes a
@@ -17,7 +17,7 @@ the node's Kubernetes `InternalIP`:
 |-----------------|--------------------|----------------------|
 | oci-sea-00      | 100.96.0.34        | control-plane (arm64)|
 | gcp-na-00       | 100.96.0.28        | control-plane (cordoned)|
-| euserv-eu-00    | 100.96.0.2         | external etcd (cordoned)|
+| vpsfree-eu-00   | 100.96.0.17        | external etcd voter (LXC)|
 | onprem-sea-00   | 100.96.0.31        | worker (cordoned)    |
 
 Administrator devices join the same WARP Team, which is how node
@@ -38,7 +38,7 @@ canonical addresses for node-level services and debugging.
 
 - Node-to-node latency and availability depend on the WARP fabric
   (external to all four providers). Cross-geo etcd raft traffic
-  (euserv) is sensitive to this — see ADR-015 failure model.
+  (EU voter) is sensitive to this — see ADR-015 failure model.
 - MTU 1280 on the overlay: large payloads over node addresses may need
   TCP MSS clamping or smaller packet expectations.
 - Access control to node services is WARP Team membership plus

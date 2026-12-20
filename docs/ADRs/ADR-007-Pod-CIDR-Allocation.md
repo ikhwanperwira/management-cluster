@@ -14,8 +14,6 @@ The cluster currently assigns individual /24 PodCIDRs to nodes.
   ----------------------------------- -----------------------------------
   onprem-sea-00                       198.18.1.0/24
 
-  euserv-eu-00                        198.18.2.0/24
-
   gcp-na-00                           198.18.3.0/24
 
   oci-sea-00                          198.18.4.0/24
@@ -33,8 +31,7 @@ networking state.
 
 -   Each node has an identifiable PodCIDR.
 
--   The unavailable euserv-eu-00 retains its previously assigned PodCIDR
-    > in the Kubernetes inventory.
+-   PodCIDRs of removed nodes return to the unassigned pool.
 
 -   Pod IP addressing must not be confused with node InternalIP
     > addressing.
