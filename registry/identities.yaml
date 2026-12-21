@@ -37,6 +37,11 @@ identities:
     vendor: oci
     arch: arm64
     roles: [worker]
+    # node identity DERIVED dari infra primitives (ADR-018 §8):
+    derived_from:
+      compute: server.compute.platform.mip.my.id/asia-oci-01   # XRD live saat ini: kind Machine — rename ke server = job 112
+      # storage: ...   # sdb 50GB (menyusul)
+      # network: mesh enrollment (menyusul saat enroll)
     mesh_ip: null                 # diisi saat Mesh enroll (provisioning: 168.110.209.178 / 10.0.0.115)
     fqdn: asia-oci-01.identity.platform.mip.my.id
     status: provisioning          # lahir via crossplane 2026-12-21, join tertahan token CF

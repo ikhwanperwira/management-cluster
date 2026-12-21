@@ -125,7 +125,25 @@ decision state; narrative history lives in INGESTION diaries.
 **Identity is an abstract platform concept, not limited to nodes.** A
 node is one `kind` of identity; future kinds include agents (e.g.
 platform assistants) and services. Kind is registry metadata, not DNS
-structure.
+structure. Scope of this ADR: identity is the only formalized
+platform primitive for now; relation, state, and event are observed
+in practice (mesh peering, etcd data, diaries/queue) but deliberately
+not yet formalized as platform concepts.
+
+A platform identity is more than a name: it is the bundle of unique
+name + DNS record + Mesh IP + bound credentials (e.g. kubelet cert
+`CN=system:node:<name>`). Two entities never share an identity.
+
+Node identity is **derived**, not standalone: it is composed from
+infrastructure primitives under the platform API namespaces ---
+`server.compute.platform.mip.my.id` (compute), with future siblings
+for storage (`*.storage.platform.mip.my.id`) and network
+(`*.network.platform.mip.my.id`). Platform API objects reference
+identities by name: the claim `server.compute.platform.mip.my.id/
+asia-oci-01` is the compute primitive from which node identity
+`asia-oci-01` derives; the registry records this derivation
+(`derived_from` field). Resource references are written lowercase
+by convention.
 
 - **Namespace:** flat `identity.platform.mip.my.id` --- one pattern for
   every kind: `<id-name>.identity.platform.mip.my.id`. No continent
