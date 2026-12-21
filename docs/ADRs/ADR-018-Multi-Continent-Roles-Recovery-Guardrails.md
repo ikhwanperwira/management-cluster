@@ -135,10 +135,11 @@ name + DNS record + Mesh IP + bound credentials (e.g. kubelet cert
 `CN=system:node:<name>`). Two entities never share an identity.
 
 Node identity is **derived**, not standalone: it is composed from
-infrastructure primitives under the platform API namespaces ---
-`server.compute.platform.mip.my.id` (compute), with future siblings
-for storage (`*.storage.platform.mip.my.id`) and network
-(`*.network.platform.mip.my.id`). Platform API objects reference
+infrastructure primitives, whose domains are sibling API groups
+after `platform` --- **compute** (`compute.platform.mip.my.id`,
+containing kinds such as `server`), **network**
+(`network.platform.mip.my.id`) and **storage**
+(`storage.platform.mip.my.id`). Platform API objects reference
 identities by name: the claim `server.compute.platform.mip.my.id/
 asia-oci-01` is the compute primitive from which node identity
 `asia-oci-01` derives; the registry records this derivation

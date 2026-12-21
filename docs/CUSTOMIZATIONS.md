@@ -37,7 +37,7 @@ Tanggal: 2026-12-21. Semua yang non-standar dari kubeadm default — wajib direp
 
 ## 6. Self-provisioning (Crossplane di dalam cluster)
 - Crossplane v2.5 + provider OCI family/compute/blockstorage v1.1.0; DeploymentRuntimeConfig toleration CP; ProviderConfig default+Cluster.
-- XRD `Machine.compute.platform.mip.my.id` + Composition `machine-oci` (pipeline): field-case upjet (`memoryInGbs`, `sizeInGbs`, `vpusPerGb`, `sourceId`), tipe campuran (GB = string; shapeConfig = numerik) — jangan "diperbaiki" tanpa baca skema. **Keputusan 21 Des: kind di-rename `Machine`→`server`** (node identity derived dari server+storage+network — ADR-018 §8; referensi ditulis lowercase); migrasi = bagian job 112 (adopsi instance existing).
+- XRD `Machine.compute.platform.mip.my.id` + Composition `machine-oci` (pipeline): field-case upjet (`memoryInGbs`, `sizeInGbs`, `vpusPerGb`, `sourceId`), tipe campuran (GB = string; shapeConfig = numerik) — jangan "diperbaiki" tanpa baca skema. **Keputusan 21 Des: kind di-rename `Machine`→`server`** (node identity derived dari primitives **compute+network+storage** — sibling groups setelah `platform`; ADR-018 §8; referensi ditulis lowercase); migrasi = bagian job 112 (adopsi instance existing).
 - Claim `Machine/oci-sea-01` (worker lahir 21 Des: A1.Flex 2/12GB, sda 50 + sdb 50 paravirtualized).
 - Crossplane v2: `writeConnectionSecretToRef` tidak menerbitkan Secret (perlu StoreConfig) — status claim = SSOT.
 
