@@ -1,0 +1,85 @@
+# Identity Registry — SSOT (ADR-018 §8)
+# Identity adalah konsep ABSTRAK: tidak terbatas pada node.
+# kind: node | agent | service | ... (berkembang seiring kebutuhan platform)
+# DNS flat: <id-name>.identity.platform.mip.my.id → mesh IP (jika ada)
+version: 1
+updated: 2026-12-21
+identity_domain: identity.platform.mip.my.id
+
+# Collective names (multi-A record, continent-agnostic; untuk bootstrap/discovery)
+collectives:
+  voters.identity.platform.mip.my.id:        # semua etcd voter, lintas continent
+    - asia-oci-00
+    - america-gcp-00
+    - europe-vpsfree-00
+  control-plane.identity.platform.mip.my.id: # semua control-plane (apiserver HA)
+    - asia-oci-00
+    - america-gcp-00
+
+identities:
+  # === kind: node (mesin fisik/VM anggota mesh) ===
+  - name: asia-oci-00
+    kind: node
+    legacy_names: [oci-sea-00, oracle-instance-1]
+    continent: asia
+    vendor: oci
+    arch: arm64
+    roles: [control-plane, etcd-voter]
+    etcd_member: asia-etcd        # target (transisi: etcd-asia)
+    mesh_ip: 100.96.0.34
+    fqdn: asia-oci-00.identity.platform.mip.my.id
+    status: active
+
+  - name: asia-oci-01
+    kind: node
+    legacy_names: [oci-sea-01]
+    continent: asia
+    vendor: oci
+    arch: arm64
+    roles: [worker]
+    mesh_ip: null                 # diisi saat Mesh enroll (provisioning: 168.110.209.178 / 10.0.0.115)
+    fqdn: asia-oci-01.identity.platform.mip.my.id
+    status: provisioning          # lahir via crossplane 2026-12-21, join tertahan token CF
+
+  - name: america-gcp-00
+    kind: node
+    legacy_names: [gcp-na-00]
+    continent: america
+    vendor: gcp
+    arch: amd64
+    roles: [control-plane, etcd-voter]
+    etcd_member: america-etcd     # target (transisi: etcd-america)
+    mesh_ip: 100.96.0.28
+    fqdn: america-gcp-00.identity.platform.mip.my.id
+    status: active
+
+  - name: europe-vpsfree-00
+    kind: node
+    legacy_names: [vpsfree-eu-00]
+    continent: europe
+    vendor: vpsfree
+    arch: amd64
+    roles: [etcd-voter]           # etcd-only by design, tanpa komponen k8s
+    etcd_member: europe-etcd      # target (transisi: etcd-europe)
+    mesh_ip: 100.96.0.17
+    fqdn: europe-vpsfree-00.identity.platform.mip.my.id
+    status: active
+
+  - name: asia-onprem-00
+    kind: node
+    legacy_names: [onprem-sea-00]
+    continent: asia
+    vendor: onprem                # Armbian, perangkat amlogic
+    arch: arm64
+    roles: [worker]
+    mesh_ip: 100.96.0.31
+    fqdn: asia-onprem-00.identity.platform.mip.my.id
+    status: offline
+
+  # === kind: agent (entitas kerja platform; masa depan — dicatat sebagai reservasi konsep) ===
+  # - name: wewen
+  #   kind: agent
+  #   roles: [supervisor]
+  #   mesh_ip: null               # agent tidak wajib punya mesh IP
+  #   fqdn: wewen.identity.platform.mip.my.id
+  #   status: reserved
