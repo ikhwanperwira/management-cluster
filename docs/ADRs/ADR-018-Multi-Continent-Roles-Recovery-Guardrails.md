@@ -53,11 +53,19 @@ one.
 ### 2. etcd member naming
 
 Members follow the continent-first convention: `asia-etcd`,
-`america-etcd`, `europe-etcd`. Transitional state (executed
-2026-12-21 morning): `etcd-asia`, `etcd-america`, `etcd-europe`;
-rolling rename to final names is queued (member name is metadata;
-cheap, zero-downtime). `/etc/etcd/etcd.yaml` on all voters carries the
-final `initial-cluster`.
+`america-etcd`, `europe-etcd`. **Rolling rename EXECUTED 2026-12-23
+(rolling, one voter at a time, convergence gate per step, zero
+quorum loss):** final names live as `asia-etcd` (.34),
+`america-etcd` (.28), `europe-etcd` (.17). Learnings baked in:
+(a) the `.28` unit is `Type=notify` — default `TimeoutStartSec`
+kill-looped the rejoining member mid-snapshot; fixed with
+`TimeoutStartSec=900` drop-in (apply to any `Type=notify` voter
+on slow/loaded hosts); (b) `OOMScoreAdjust=-900` +
+CPU/IOWeight drop-ins now verified present on **all three**
+voters (.17 and .34 were missing them, §3a drift fixed).
+`/etc/etcd/etcd.yaml` on all voters now genuinely carries the
+final `initial-cluster` (three generations of drift
+— `etcd-sea`, `vpsfree-eu-00` — removed).
 
 ### 3. GCP free-tier guardrails
 

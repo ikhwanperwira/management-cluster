@@ -17,7 +17,7 @@ Tanggal: 2026-12-21. Semua yang non-standar dari kubeadm default — wajib direp
 - **gluetun VPN pod** (ns vpn-gitlab, NodePort 30188, expose 100.96.0.34): egress GitLab via profil Pritunl personal; `--mssfix 1050` (jangan `--fragment`), DNS korporat 10.0.0.11, `dnsPolicy: None`.
 
 ## 3. etcd (external, BUKAN stacked kubeadm)
-- Cluster etcd v3.6.11 sendiri via systemd (`/etc/etcd/etcd.yaml`, data `/var/lib/etcd`), 3 voter 3 benua: etcd-asia (.34), etcd-america (.28), etcd-europe (.17).
+- Cluster etcd v3.6.11 sendiri via systemd (`/etc/etcd/etcd.yaml`, data `/var/lib/etcd`), 3 voter 3 benua: asia-etcd (.34), america-etcd (.28), europe-etcd (.17). (Rename final 2026-12-23, ADR-018 §2.)
 - WAN timing: heartbeat 750ms / election 7500ms / pre-vote (seragam semua voter).
 - PKI khusus di `/etc/etcd/pki`: satu cert member bersama `CN=etcd-member` SAN IP (semua voter pakai cert yang sama).
 - apiserver menunjuk **etcd lokal node-nya saja** (`--etcd-servers=https://<IP-sendiri>:2379`) — bukan daftar semua voter.

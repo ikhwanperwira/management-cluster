@@ -25,7 +25,7 @@ identities:
     vendor: oci
     arch: arm64
     roles: [control-plane, etcd-voter]
-    etcd_member: asia-etcd        # target (transisi: etcd-asia)
+    etcd_member: asia-etcd        # final 2026-12-23 (legacy: etcd-asia)
     mesh_ip: 100.96.0.34
     fqdn: asia-oci-00.identity.platform.mip.my.id
     status: active
@@ -53,7 +53,7 @@ identities:
     vendor: gcp
     arch: amd64
     roles: [control-plane, etcd-voter]
-    etcd_member: america-etcd     # target (transisi: etcd-america)
+    etcd_member: america-etcd     # final 2026-12-23 (legacy: etcd-america)
     mesh_ip: 100.96.0.28
     fqdn: america-gcp-00.identity.platform.mip.my.id
     status: active
@@ -65,7 +65,7 @@ identities:
     vendor: vpsfree
     arch: amd64
     roles: [etcd-voter]           # etcd-only by design, tanpa komponen k8s
-    etcd_member: europe-etcd      # target (transisi: etcd-europe)
+    etcd_member: europe-etcd      # final 2026-12-23 (legacy: etcd-europe)
     mesh_ip: 100.96.0.17
     fqdn: europe-vpsfree-00.identity.platform.mip.my.id
     status: active
