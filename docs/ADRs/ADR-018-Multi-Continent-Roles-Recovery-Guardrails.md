@@ -85,6 +85,12 @@ Applied first on gcp-na-00, then rolled to all etcd voters:
 - **(e)** Swap stays enabled with `failSwapOn: false` (ADR-010) but swap
   usage is monitored passively; swap thrash on an etcd voter is a
   quorum-risk incident.
+- **(f)** Periodic reboot on gcp-na-00 as memory reset (box is 952 MB):
+  **1×/day at 19:00 UTC** via `/root/graceful-reboot.sh` (reduced from
+  2×/day on 2026-12-23). The script transfers etcd leadership away
+  first when this voter holds it (target: asia-etcd), avoiding leader
+  churn mid-proposal; reboot then proceeds regardless (fail-open —
+  memory reset is its purpose).
 
 ### 4. Free-tier lifecycle
 
