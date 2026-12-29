@@ -3,17 +3,20 @@
 # kind: node | agent | service | ... (berkembang seiring kebutuhan platform)
 # DNS flat: <id-name>.identity.platform.mip.my.id → mesh IP (jika ada)
 version: 1
-updated: 2026-12-29
+updated: 2026-12-30
 identity_domain: identity.platform.mip.my.id
-# DNS LIVE 2026-12-29: 4 A record per-mesin + 2 collective (multi-A) aktif di zone mip.my.id
-# (grey-cloud/DNS-only; ACC Wawan 2026-12-29; dieksekusi Wewen via CF API)
+# Overlay mesh: Cloudflare WARP (org "uj") — range 100.96.0.0/24 adalah CGNAT WARP, BUKAN Tailscale.
+# DNS: 3 A record per-mesin + voters (2 multi-A) + control-plane (2 multi-A) aktif di zone mip.my.id
+# (grey-cloud/DNS-only; dieksekusi Wewen via CF API; Fase C 2026-12-29, revisi kick .17 2026-12-30)
+# Evidence ASN/public IP terukur 2026-12-30 (RIPEstat + CF WARP device registry):
+# prinsip "derive sekali, bekukan, catat evidence" — nama jangan pernah live-lookup.
 
 # Collective names (multi-A record, continent-agnostic; untuk bootstrap/discovery)
 collectives:
   voters.identity.platform.mip.my.id:        # semua etcd voter, lintas continent
     - asia-oci-00
     - america-gcp-00
-    - europe-vpsfree-00
+    # europe-vpsfree-00 dikeluarkan 2026-12-30 (subscription dihentikan Wawan)
   control-plane.identity.platform.mip.my.id: # semua control-plane (apiserver HA)
     - asia-oci-00
     - america-gcp-00
@@ -29,6 +32,7 @@ identities:
     roles: [control-plane, etcd-voter]
     etcd_member: asia-etcd        # final 2026-12-23 (legacy: etcd-asia)
     mesh_ip: 100.96.0.34
+    public_ip: 168.110.222.182    # AS31898 ORACLE-BMC (terukur 2026-12-30, WARP device "oracle-instance-1")
     fqdn: asia-oci-00.identity.platform.mip.my.id
     status: active
 
@@ -57,29 +61,32 @@ identities:
     roles: [control-plane, etcd-voter]
     etcd_member: america-etcd     # final 2026-12-23 (legacy: etcd-america)
     mesh_ip: 100.96.0.28
+    public_ip: 34.121.183.74      # AS396982 Google Cloud (terukur 2026-12-30, WARP device "general-instance")
     fqdn: america-gcp-00.identity.platform.mip.my.id
     status: active
 
   - name: europe-vpsfree-00
     kind: node
-    legacy_names: [vpsfree-eu-00]
+    legacy_names: [vpsfree-eu-00, vf-2616]
     continent: europe
-    vendor: vpsfree
+    vendor: vpsfree               # SALAH LABEL — evidence ASN: AS211301 = Unesty (Jerman, DE). Koreksi nama vendor menunggu keputusan pola naming final.
     arch: amd64
     roles: [etcd-voter]           # etcd-only by design, tanpa komponen k8s
-    etcd_member: europe-etcd      # final 2026-12-23 (legacy: etcd-europe)
-    mesh_ip: 100.96.0.17
+    etcd_member: europe-etcd      # REMOVED dari cluster 2026-12-30 04:4x WIB (member id e5061639703a9f8a)
+    mesh_ip: 100.96.0.17          # A record identity + voters DIHAPUS 2026-12-30
+    public_ip: 89.144.30.162      # AS211301 UNESTY, DE (terukur 2026-12-30)
     fqdn: europe-vpsfree-00.identity.platform.mip.my.id
-    status: active
+    status: decommissioned        # 2026-12-30: subscription dihentikan Wawan; node gelap sejak 29 Des 23:00 WIB; WARP connector tunnel "vpsfree-eu-00" dihapus
 
   - name: asia-onprem-00
     kind: node
     legacy_names: [onprem-sea-00]
     continent: asia
-    vendor: onprem                # Armbian, perangkat amlogic
+    vendor: onprem                # Armbian, perangkat amlogic — PENGECUALIAN: ASN = ISP konektivitas, bukan vendor mesin
     arch: arm64
     roles: [worker]
     mesh_ip: 100.96.0.31
+    public_ip: 125.160.249.229    # AS7713 Telkom (terukur 2026-12-30, WARP device "aml-s9xx-box") — IP dinamis ISP, bisa berubah
     fqdn: asia-onprem-00.identity.platform.mip.my.id
     status: offline
 
