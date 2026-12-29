@@ -1,102 +1,68 @@
-# Identity Registry — SSOT (ADR-018 §8)
-# Identity adalah konsep ABSTRAK: tidak terbatas pada node.
-# kind: node | agent | service | ... (berkembang seiring kebutuhan platform)
-# DNS flat: <id-name>.identity.platform.mip.my.id → mesh IP (jika ada)
-version: 1
-updated: 2026-12-30
+# GENERATED from DNS (SSOT) by scripts/identity-dns-sync.py — DO NOT HAND-EDIT.
+# SSOT: DNS zone mip.my.id — _meta.<id>.identity.platform.mip.my.id TXT (+ A records).
+# ADR-018 §8 amendment 2026-12-30. Edit DNS, re-run sync; never edit this file.
+version: 2
+updated: "2026-12-29T23:29:11Z"
 identity_domain: identity.platform.mip.my.id
-# Overlay mesh: Cloudflare WARP (org "uj") — range 100.96.0.0/24 adalah CGNAT WARP, BUKAN Tailscale.
-# Pola naming FINAL 2026-12-30: <cc>-<vendor>-<id> — cc=ISO 3166-1 alpha-2 (evidence GeoIP), vendor=alias dari ASN terukur,
-# id=ordinal per (cc,vendor). Derive sekali → freeze → evidence dicatat; nama bukan live-lookup.
-# Pengecualian: onprem tidak berbasis ISP (label declared). Role tidak masuk nama (identity != role).
-# DNS: 3 A record per-mesin + voters (2 multi-A) + control-plane (2 multi-A) aktif di zone mip.my.id
-# (grey-cloud/DNS-only; dieksekusi Wewen via CF API; Fase C 2026-12-29, kick .17 + rename cc 2026-12-30)
-# Evidence ASN/public IP terukur 2026-12-30 (RIPEstat + CF WARP device registry):
-# prinsip "derive sekali, bekukan, catat evidence" — nama jangan pernah live-lookup.
 
-# Collective names (multi-A record, continent-agnostic; untuk bootstrap/discovery)
 collectives:
-  voters.identity.platform.mip.my.id:        # semua etcd voter, lintas continent
+  voters.identity.platform.mip.my.id:
     - sg-oci-00
     - us-gcp-00
-    # de-unesty-00 dikeluarkan 2026-12-30 (subscription dihentikan Wawan)
-  control-plane.identity.platform.mip.my.id: # semua control-plane (apiserver HA)
+  control-plane.identity.platform.mip.my.id:
     - sg-oci-00
     - us-gcp-00
 
 identities:
-  # === kind: node (mesin fisik/VM anggota mesh) ===
+  - name: id-onprem-00
+    kind: node
+    country: id
+    vendor: onprem
+    asn: none-isp-exception
+    roles: [worker]
+    legacy_names: [asia-onprem-00,onprem-sea-00]
+    mesh_ip: 100.96.0.31
+    public_ip: 125.160.249.229-dynamic-telkom
+    fqdn: id-onprem-00.identity.platform.mip.my.id
+    status: offline
+    frozen: 2026-12-30
+
   - name: sg-oci-00
     kind: node
-    legacy_names: [asia-oci-00, oci-sea-00, oracle-instance-1]
     country: sg
     vendor: oci
-    arch: arm64
-    roles: [control-plane, etcd-voter]
-    etcd_member: asia-etcd        # final 2026-12-23 (legacy: etcd-asia)
+    asn: 31898
+    roles: [control-plane,etcd-voter]
+    legacy_names: [asia-oci-00,oci-sea-00,oracle-instance-1]
     mesh_ip: 100.96.0.34
-    public_ip: 168.110.222.182    # AS31898 ORACLE-BMC (terukur 2026-12-30, WARP device "oracle-instance-1")
+    public_ip: 168.110.222.182
     fqdn: sg-oci-00.identity.platform.mip.my.id
     status: active
+    frozen: 2026-12-30
 
   - name: sg-oci-01
     kind: node
-    legacy_names: [asia-oci-01, oci-sea-01]
     country: sg
     vendor: oci
-    arch: arm64
+    asn: null
     roles: [worker]
-    # node identity DERIVED dari infra primitives (ADR-018 §8):
-    derived_from:
-      compute: server.compute.platform.mip.my.id/sg-oci-01   # XRD live saat ini: kind Machine — rename ke server = job 112
-      # storage: ...   # sdb 50GB (menyusul)
-      # network: mesh enrollment (menyusul saat enroll)
-    mesh_ip: null                 # diisi saat Mesh enroll (provisioning: 168.110.209.178 / 10.0.0.115)
+    legacy_names: [asia-oci-01,oci-sea-01]
+    mesh_ip: null
+    public_ip: null
     fqdn: sg-oci-01.identity.platform.mip.my.id
-    status: provisioning          # lahir via crossplane 2026-12-21, join tertahan token CF
+    status: provisioning
+    frozen: null
+    derived_from: crossplane:server.compute.platform.mip.my.id/sg-oci-01
 
   - name: us-gcp-00
     kind: node
-    legacy_names: [america-gcp-00, gcp-na-00]
     country: us
     vendor: gcp
-    arch: amd64
-    roles: [control-plane, etcd-voter]
-    etcd_member: america-etcd     # final 2026-12-23 (legacy: etcd-america)
+    asn: 396982
+    roles: [control-plane,etcd-voter]
+    legacy_names: [america-gcp-00,gcp-na-00]
     mesh_ip: 100.96.0.28
-    public_ip: 34.121.183.74      # AS396982 Google Cloud (terukur 2026-12-30, WARP device "general-instance")
+    public_ip: 34.121.183.74
     fqdn: us-gcp-00.identity.platform.mip.my.id
     status: active
-
-  - name: de-unesty-00
-    kind: node
-    legacy_names: [europe-vpsfree-00, vpsfree-eu-00, vf-2616]
-    country: de
-    vendor: unesty                # koreksi dari salah-label "vpsfree" — evidence ASN: AS211301 = Unesty, DE
-    arch: amd64
-    roles: [etcd-voter]           # etcd-only by design, tanpa komponen k8s
-    etcd_member: europe-etcd      # REMOVED dari cluster 2026-12-30 04:4x WIB (member id e5061639703a9f8a)
-    mesh_ip: 100.96.0.17          # A record identity + voters DIHAPUS 2026-12-30
-    public_ip: 89.144.30.162      # AS211301 UNESTY, DE (terukur 2026-12-30)
-    fqdn: de-unesty-00.identity.platform.mip.my.id  # DNS record dihapus 2026-12-30
-    status: decommissioned        # 2026-12-30: subscription dihentikan Wawan; node gelap sejak 29 Des 23:00 WIB; WARP connector tunnel "vpsfree-eu-00" dihapus
-
-  - name: id-onprem-00
-    kind: node
-    legacy_names: [asia-onprem-00, onprem-sea-00]
-    country: id
-    vendor: onprem                # Armbian, perangkat amlogic — PENGECUALIAN PERMANEN (Wawan 2026-12-30): nama TIDAK berbasis ISP — ISP bisa berubah, identitas harus survive
-    arch: arm64
-    roles: [worker]
-    mesh_ip: 100.96.0.31
-    public_ip: 125.160.249.229    # AS7713 Telkom (terukur 2026-12-30, WARP device "aml-s9xx-box") — IP dinamis ISP, EVIDENCE SESAAT, jangan dijadikan dasar naming
-    fqdn: id-onprem-00.identity.platform.mip.my.id
-    status: offline
-
-  # === kind: agent (entitas kerja platform; masa depan — dicatat sebagai reservasi konsep) ===
-  # - name: wewen
-  #   kind: agent
-  #   roles: [supervisor]
-  #   mesh_ip: null               # agent tidak wajib punya mesh IP
-  #   fqdn: wewen.identity.platform.mip.my.id
-  #   status: reserved
+    frozen: 2026-12-30

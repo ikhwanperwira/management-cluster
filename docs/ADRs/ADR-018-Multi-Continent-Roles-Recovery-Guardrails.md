@@ -32,7 +32,9 @@ numbers conflict, this ADR wins.
 ### 1. Node roles and canonical naming (continent-first)
 
 Registry names are `<continent>-<vendor>-<idx>`; legacy names remain
-aliases during transition. SSOT: `registry/identities.yaml`.
+aliases during transition. SSOT: DNS TXT metadata (`_meta.*.identity`,
+§8 amendment 2026-12-30); `registry/identities.yaml` is a generated
+snapshot of it.
 
 | Canonical | Legacy | Continent | Role |
 |---|---|---|---|
@@ -174,16 +176,32 @@ by convention.
   bootstrap/discovery):
   `voters.identity.platform.mip.my.id` (all etcd voters) and
   `control-plane.identity.platform.mip.my.id` (all control-planes).
-- **Discovery** is served by the registry
-  (`registry/identities.yaml` in this repo + live state via
-  `kubectl get nodes` / `etcdctl member list`), never by DNS
-  enumeration.
+- **Discovery** is served by DNS identity records + live state via
+  `kubectl get nodes` / `etcdctl member list`; the generated registry
+  snapshot exists for audit/history, never as an operational query
+  path.
 - **Naming/root of trust:** the Cloudflare account holds naming (zone)
   and enrollment (Mesh API, §9). Cryptographic trust (etcd CA, k8s
   PKI) remains internal; Cloudflare never holds private key material.
   etcd peer URLs move to by-name (re-IP tolerant) once DNS records
   exist; the `/etc/hosts control-plane.warp` hack is retired in favor
   of `control-plane.identity.platform.mip.my.id`.
+
+**Amendment 2026-12-30 (Wawan directive, DECISIONS 2026-12-30):**
+SSOT for identity state flips from `registry/identities.yaml` to
+**DNS TXT metadata records**: `_meta.<id>.identity.platform.mip.my.id`
+(semicolon `key=value`; carries kind/cc/vendor/asn/roles/mesh/pub/
+frozen/status/legacy/derived). The git registry becomes a **derived,
+auto-generated reference snapshot** rendered FROM DNS by
+`scripts/identity-dns-sync.py` (commit-on-change → history, diff,
+drift detection) and must never be hand-edited. Naming pattern
+finalized as **`<cc>-<vendor>-<id>`**: cc = ISO 3166-1 alpha-2 from
+measured GeoIP evidence, vendor = alias mapped from measured ASN;
+derive once at registration, freeze, record evidence (ASN, public IP,
+timestamp) in the TXT; names are never live-looked-up; onprem is the
+sole permanent exception (never derived from ISP — ISP can change,
+identity must survive). Identity ≠ role: roles are metadata fields,
+never part of the name.
 
 ### 9. Mesh enrollment via Cloudflare Mesh API
 
