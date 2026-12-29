@@ -82,11 +82,11 @@ identities:
     kind: node
     legacy_names: [onprem-sea-00]
     continent: asia
-    vendor: onprem                # Armbian, perangkat amlogic — PENGECUALIAN: ASN = ISP konektivitas, bukan vendor mesin
+    vendor: onprem                # Armbian, perangkat amlogic — PENGECUALIAN PERMANEN (Wawan 2026-12-30): nama TIDAK berbasis ISP — ISP bisa berubah, identitas harus survive
     arch: arm64
     roles: [worker]
     mesh_ip: 100.96.0.31
-    public_ip: 125.160.249.229    # AS7713 Telkom (terukur 2026-12-30, WARP device "aml-s9xx-box") — IP dinamis ISP, bisa berubah
+    public_ip: 125.160.249.229    # AS7713 Telkom (terukur 2026-12-30, WARP device "aml-s9xx-box") — IP dinamis ISP, EVIDENCE SESAAT, jangan dijadikan dasar naming
     fqdn: asia-onprem-00.identity.platform.mip.my.id
     status: offline
 
