@@ -3,8 +3,10 @@
 # kind: node | agent | service | ... (berkembang seiring kebutuhan platform)
 # DNS flat: <id-name>.identity.platform.mip.my.id → mesh IP (jika ada)
 version: 1
-updated: 2026-12-21
+updated: 2026-12-29
 identity_domain: identity.platform.mip.my.id
+# DNS LIVE 2026-12-29: 4 A record per-mesin + 2 collective (multi-A) aktif di zone mip.my.id
+# (grey-cloud/DNS-only; ACC Wawan 2026-12-29; dieksekusi Wewen via CF API)
 
 # Collective names (multi-A record, continent-agnostic; untuk bootstrap/discovery)
 collectives:
