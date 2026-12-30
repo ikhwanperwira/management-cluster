@@ -2,11 +2,12 @@
 # SSOT: DNS zone mip.my.id — _meta.<id>.identity.platform.mip.my.id TXT (+ A records).
 # ADR-018 §8 amendment 2026-12-30. Edit DNS, re-run sync; never edit this file.
 version: 2
-updated: "2026-12-29T23:29:11Z"
+updated: "2026-12-30T00:19:26Z"
 identity_domain: identity.platform.mip.my.id
 
 collectives:
   voters.identity.platform.mip.my.id:
+    - nl-vpsfreeio-00
     - sg-oci-00
     - us-gcp-00
   control-plane.identity.platform.mip.my.id:
@@ -25,6 +26,19 @@ identities:
     public_ip: 125.160.249.229-dynamic-telkom
     fqdn: id-onprem-00.identity.platform.mip.my.id
     status: offline
+    frozen: 2026-12-30
+
+  - name: nl-vpsfreeio-00
+    kind: node
+    country: nl
+    vendor: vpsfreeio
+    asn: 214677-deluxhost-netop
+    roles: [etcd-voter]
+    legacy_names: [vf-3036]
+    mesh_ip: 100.96.0.27
+    public_ip: 141.11.167.183
+    fqdn: nl-vpsfreeio-00.identity.platform.mip.my.id
+    status: active
     frozen: 2026-12-30
 
   - name: sg-oci-00
